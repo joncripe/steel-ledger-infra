@@ -4,10 +4,12 @@
 Accepted
 
 ## Context
-Cloud provider choice for RDS, compute, storage, and IaC. Azure was the faster path given existing day-job familiarity (West Shore Home uses Azure), but that familiarity is also the problem: Azure is already demonstrated on the resume through that role.
+The project needs a cloud provider for managed Postgres, container hosting, object storage, and infrastructure as code. Azure was the faster path: the developer already works with it day to day. AWS was less familiar, which means a slower start, but it adds hands-on experience with a second major cloud.
 
 ## Decision
 AWS.
 
 ## Consequences
-Most target companies for this job search (Strava, AllTrails, Oura, and similar consumer-product companies) skew AWS or GCP rather than Azure, which tends to show up more in enterprise/.NET-heavy shops, already covered by the existing resume line. Choosing AWS costs some initial unfamiliarity but adds real diversification value instead of restating an already-proven skill.
+Building on AWS means learning its versions of concepts already familiar from Azure: IAM roles and policies instead of Azure RBAC role assignments, VPCs and security groups instead of VNets and NSGs, and RDS instead of Azure Database for PostgreSQL. The patterns in this repo (Terraform remote state, OIDC federation for CI, least-privilege deploy roles, environment promotion from `main`) carry over between the two clouds.
+
+Trade-off: a slower start than Azure would have given, and some early mistakes that come with an unfamiliar provider.
