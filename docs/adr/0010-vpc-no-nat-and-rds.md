@@ -6,7 +6,7 @@ Accepted
 ## Context
 TSL-8 adds the first real environment resources: a VPC and a Postgres database in `environments/dev`. dev auto-applies on merge (ADR 0009), so merging creates a database that bills by the hour.
 
-The API will run on ECS Fargate (TSL-18, which will supersede ADR 0001's App Runner choice). Fargate tasks need outbound access to AWS services (ECR to pull images, Secrets Manager for the DB password, CloudWatch Logs). The textbook layout puts tasks in private subnets and reaches those services through one of:
+The API will run on ECS Fargate (TSL-18), replacing ADR 0001's App Runner choice. Fargate tasks need outbound access to AWS services (ECR to pull images, Secrets Manager for the DB password, CloudWatch Logs). The textbook layout puts tasks in private subnets and reaches those services through one of:
 
 - **NAT Gateway**: about $33/mo per AZ, plus data fees.
 - **Interface VPC endpoints** for ECR (two), Secrets Manager and Logs: about $7/mo each per AZ, so about $58/mo for 2 AZs.
@@ -36,7 +36,7 @@ Either would cost several times more than the database itself (about $14/mo).
 **Permissions**: `dev-apply` gets EC2 networking, RDS, RDS log group and RDS-managed-secret write permissions (`bootstrap/ci-policies.tf`). It's limited to us-east-1, with Deny guardrails that stop it from touching or creating anything tagged as another environment. Every CI role also gets a new guardrail: it can see log groups but can't read what's in them, the same rule as for state files and secrets (ADR 0008).
 
 ## Consequences
-Saves about $33–58/mo per environment compared with the textbook private-subnet layout, while the database still gets full private isolation.
+Saves about $33 to $58/mo per environment compared with the textbook private-subnet layout, while the database still gets full private isolation.
 
 Accepted risk (**revisit before prod has real users**):
 - API tasks have public IPs, so their security group is the only layer keeping the internet out. A misconfigured rule would expose them directly, with no private-subnet layer behind it (no defense in depth).

@@ -7,7 +7,7 @@ Accepted
 The Vapor API ships as a container image. Each environment (dev/stage/prod) could have its own registry and its own build, or all of them could pull from one registry. Rebuilding for each environment means prod can run an image that was never tested in dev or stage.
 
 ## Decision
-One ECR repository, `steel-ledger-api`, managed in `bootstrap/` next to the other account-wide resources. CI builds each image once and environments promote the same image by tag ("build once, deploy many").
+One ECR repository, `steel-ledger-api`, managed in `bootstrap/` next to the other account-wide resources. The API's CI (not built yet) will build each image once, and environments will promote that same image by tag ("build once, deploy many").
 
 - `image_tag_mutability = "IMMUTABLE"`, so a tag always points at the same image.
 - `scan_on_push = true` for basic vulnerability scanning.

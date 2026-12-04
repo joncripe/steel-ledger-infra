@@ -1,13 +1,15 @@
 # ADR 0001: App Runner over Fargate for Vapor compute
 
 ## Status
-Accepted
+Superseded. The API will run on ECS Fargate instead, and ADR 0010 designs the network around it. Kept here as the record of the original choice.
 
 ## Context
-Vapor needs a container host on AWS. Two real options: AWS App Runner (fully managed, minimal Terraform) or ECS Fargate (serverless containers, but requires provisioning cluster, task definition, service, ALB, and VPC networking directly).
+Vapor needs a container host on AWS. Two real options: AWS App Runner (fully managed, minimal Terraform) or ECS Fargate (serverless containers, but requires provisioning a cluster, task definition, service, ALB, and VPC networking directly).
 
 ## Decision
 App Runner.
 
 ## Consequences
-Fargate would demonstrate more Terraform surface area (VPC, ALB, ECS task defs), which has real interview value, but costs meaningfully more setup time (roughly 6-10 hours for a first-time AWS Fargate deployment vs. 1-2 for App Runner) for infrastructure depth that isn't the actual point of this project. This project's differentiator is the app itself (FitMatch, overlap checking), not infra-engineer-level AWS work, so the simpler, faster option was the right trade.
+App Runner needs far less Terraform: no ECS cluster, task definitions, load balancer, or VPC design up front. The estimate for a first deployment was roughly 1-2 hours, against 6-10 hours for a first Fargate deployment.
+
+Trade-off: less control over networking, scaling and load balancing than ECS gives, and a smaller set of AWS building blocks in the project.

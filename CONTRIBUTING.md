@@ -1,15 +1,19 @@
 # Contributing
 
 ## Branch naming
-`type/short-description`, e.g. `feat/rds-module`, `fix/security-group-rule`.
+One branch per Jira ticket, named after the key (e.g. `TSL-43`). Small changes with no ticket use `type/short-description`, e.g. `fix/security-group-rule`, `docs/readme`.
 
 ## Commits
-`TSL-123 short summary`.
+One squashed commit per ticket: `TSL-123 Past-tense summary` (e.g. `TSL-8 Added VPC and RDS Postgres`). Small changes with no ticket get a past-tense title only.
 
 ## Pull requests
-- Fill out the PR template
-- `main` is protected, CI must pass before merge
-- New infra decision? Add an ADR to `/docs/adr`, don't just describe it in a PR
+- Fill out the PR template.
+- `main` is protected. fmt, validate, tflint and Checkov must pass before merge.
+- Read the plan comment for every root before merging. dev applies on merge.
+- New infra decision? Add an ADR to [`docs/adr`](docs/adr), don't only describe it in a PR.
+- New root folder? Add it to `.github/terraform-roots.json`. Its state key must sit under `<env>/` (ADR 0008).
+- New resource type in an environment? Add its write permissions to `bootstrap/ci-policies.tf` first, and apply bootstrap by hand.
+- Public repo: never print full plans, state or tfvars in CI output, only summaries.
 
 ## Review
-Solo for now, self-review before merge, required by branch protection.
+Solo for now: self-review before merge. [CODEOWNERS](CODEOWNERS) requests review automatically once a second contributor joins.

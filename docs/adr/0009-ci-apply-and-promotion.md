@@ -15,14 +15,15 @@ TSL-19 adds apply to CI. The first plan was to apply every environment on merge 
   - `"auto"`: applied on every merge to main (dev), and on demand from **Run workflow** (for example, to re-apply after a manual change in the console).
   - `"manual"`: applied only from **Run workflow** on `Terraform apply`, which promotes whatever is on main (stage, prod).
   - `false`: never applied by CI (bootstrap, dev-mac).
-- **GitHub Environments (`dev`, `stage`, `prod`) are limited to `main` and have no required reviewers.** The apply roles only trust their own `environment:<env>` (ADR 0008), so the Environment's branch rule is what stops unmerged code from being applied. Clicking Run is the approval.
+- **`stage` and `prod` only accept runs from `main`; `dev` is a sandbox.** No Environment has required reviewers. The apply roles only trust their own `environment:<env>` (ADR 0008), so the stage and prod branch rule is what stops unmerged code from reaching them. Clicking Run is the approval. dev has no branch rule, so any branch can be applied there to try something out.
 - **One apply per environment at a time.** The concurrency group is per environment, with `cancel-in-progress: false`, so an apply is never stopped mid-write.
 - **The public repo never sees plan details.** PR comments, logs and job summaries show only the summary line, changed resource addresses and error headlines.
 
 ## Consequences
-dev always matches main. stage and prod change only when you decide to promote them, and the run records who promoted what, and when. Adding an environment means adding a folder and one entry in `terraform-roots.json`, plus the dropdown option for a manual root.
+dev matches main after every merge, and can be pointed at a branch in between. stage and prod change only when you decide to promote them, and the run records who promoted what, and when. Adding an environment means adding a folder and one entry in `terraform-roots.json`, plus the dropdown option for a manual root.
 
 Trade-offs:
+- Anyone with write access can apply any branch to dev. Fine for a sandbox, and the next merge to main puts dev back.
 - No second reviewer on stage or prod. Add required reviewers to those Environments once someone else joins the project.
 - A promotion applies the latest main, not a specific earlier commit. Rolling back means reverting on main and promoting again.
 - The empty roots have no state file until their first real resource, so the first runs show the lock, role and Environment working, but not a state write.

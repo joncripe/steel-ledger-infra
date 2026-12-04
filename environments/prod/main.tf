@@ -1,8 +1,8 @@
 # prod environment for The Steel Ledger (web/API stack).
 #
 # Starts empty on purpose: it proves the CI pipeline end to end (plan on PR,
-# apply on merge, GitHub Environment gate, prod-apply role, state + lock)
-# before any real resources exist. RDS, App Runner, etc. get added here by
+# apply by promotion, GitHub Environment gate, prod-apply role, state + lock)
+# before any real resources exist. RDS, ECS Fargate, etc. get added here by
 # later tickets, along with the write permissions they need in
 # bootstrap/ci-policies.tf (ADR 0008).
 #

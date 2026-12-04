@@ -1,7 +1,7 @@
 # ADR 0005: GitHub OIDC over long-lived access keys for CI
 
 ## Status
-Accepted
+Accepted. The role layout below (one `-gha` role per environment) was replaced by ADR 0008. The OIDC decision itself still stands.
 
 ## Context
 GitHub Actions workflows need AWS credentials to run Terraform and, later, deploy. The traditional approach is to create an IAM user and store its access key ID and secret as GitHub repo secrets. Those keys never expire unless rotated by hand, and if they leak they work from anywhere. GitHub Actions can instead mint a short-lived OIDC token for each job, which AWS can exchange for temporary role credentials through `sts:AssumeRoleWithWebIdentity`.
@@ -10,7 +10,7 @@ GitHub Actions workflows need AWS credentials to run Terraform and, later, deplo
 CI authenticates to AWS with GitHub OIDC. No IAM access keys are stored in GitHub.
 
 - One `aws_iam_openid_connect_provider` for `token.actions.githubusercontent.com`, managed in `bootstrap/`. AWS allows one provider per issuer URL per account, and every environment's CI role trusts it.
-- One IAM role per environment (`steel-ledger-{dev,stage,prod}-gha`; stage and prod trust only PRs, `main`, and their own GitHub Environment). Each role's trust policy requires `aud = sts.amazonaws.com` and restricts `sub` to this repo.
+- One IAM role per environment (`steel-ledger-{dev,stage,prod}-gha`). Each role's trust policy requires `aud = sts.amazonaws.com` and restricts `sub` to this repo.
 - The dev role starts with `ReadOnlyAccess` to prove the wiring end to end, using `sub = repo:joncripe@17099383/steel-ledger-infra@1319805938:*`. GitHub's `sub` claim includes the owner's and repo's immutable numeric IDs, so a renamed repo, or a new repo re-created under the same name, can't inherit the trust.
 
 ## Consequences

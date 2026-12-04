@@ -1,7 +1,7 @@
 # Shared setup for every Terraform job: install Terraform and, optionally,
 # log in to AWS as one of the CI roles (bootstrap/github-oidc.tf).
 #
-# Used by terraform-pr.yml and infra-health.yml, so the Terraform version
+# Used by terraform-pr.yml, terraform-apply.yml and infra-health.yml, so the Terraform version
 # and login steps live in one place.
 #
 #   - uses: ./.github/actions/terraform-setup
