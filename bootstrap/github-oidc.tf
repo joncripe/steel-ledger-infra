@@ -5,9 +5,9 @@
 # issuer URL per account) and every CI role trusts it.
 #
 # Roles are split by what they can do (ADR 0008):
-#   <env>-plan  - look only. Used by PR plans and nightly drift checks.
+#   <env>-plan  - look only. Used by PR plans and the nightly OIDC health check.
 #   <env>-apply - can change things. Only a job running in that env's
-#                 GitHub Environment can assume it (stage/prod need approval).
+#                 GitHub Environment can assume it (stage/prod only accept main; dev is a sandbox).
 # Their permissions live in ci-policies.tf.
 
 locals {

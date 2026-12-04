@@ -9,7 +9,7 @@
 #   tflint --recursive --config "$(pwd)/.tflint.hcl"
 
 config {
-  # Also check the modules that root folders call (modules/ec2-mac-dev).
+  # Also check the local modules that root folders call (everything in modules/).
   call_module_type = "local"
 }
 

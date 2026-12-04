@@ -29,8 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7 # needed to use the local setup action
 
-      # Same login path the PR plan job uses, so this nightly run catches
-      # anything that would break plans (trust policy, OIDC provider, repo var).
+      # Same OIDC login the PR plan job uses, so this nightly run catches a
+      # broken OIDC provider, dev-plan role or AWS_ACCOUNT_ID repo variable.
       - uses: ./.github/actions/terraform-setup
         with:
           role: steel-ledger-dev-plan

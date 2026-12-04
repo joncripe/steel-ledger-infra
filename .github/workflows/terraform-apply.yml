@@ -1,4 +1,4 @@
-# Applies Terraform from main.
+# Applies Terraform.
 #
 #   push to main      - applies every root with apply: "auto" (dev).
 #   Run workflow      - applies one root on demand: any "auto" root (re-run
@@ -6,8 +6,8 @@
 #
 # Roots and their apply mode come from .github/terraform-roots.json.
 # Each job runs inside the root's GitHub Environment, which is the only way
-# to assume steel-ledger-<env>-apply (ADR 0008). The Environments only allow
-# main, so nothing unmerged can be applied.
+# to assume steel-ledger-<env>-apply (ADR 0008). stage and prod only allow
+# main, so nothing unmerged reaches them. dev is a sandbox: any branch (ADR 0009).
 name: Terraform apply
 # Title shown in the Actions list, e.g. "Terraform apply: prod (manual)".
 # On merge it names the apply: "auto" roots, so keep it in sync with
