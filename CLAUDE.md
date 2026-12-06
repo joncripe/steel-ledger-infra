@@ -4,9 +4,10 @@
 Terraform for all AWS infra behind **The Steel Ledger**: networking, RDS, Secrets Manager, CI identity and the EC2 Mac dev-environment module. Planned: S3 + CloudFront for the web client (TSL-43) and ECS Fargate for the API (TSL-18).
 
 ## Where the "why" lives
-- Overview, built vs planned: [README](./README.md)
+- Overview: [README](./README.md)
+- Project scope, plan and repo map: [`docs/scope.md`](./docs/scope.md)
 - Infra decisions: [`/docs/adr`](./docs/adr)
-- Jira: project `TSL`. Infra tickets sit under epic `TSL-39` (Platform & CI/CD). The Confluence scope page is gone; TSL-52 rebuilds it in the repo.
+- Jira: project `TSL`. Infra tickets sit under epic `TSL-39` (Platform & CI/CD).
 
 ## Stack
 Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no DynamoDB table. Reusable modules in `modules/` (`network`, `database`, `ec2-mac-dev`), called from `environments/dev` and `environments/dev-mac` with that env's settings as committed values (CI never sees tfvars). `stage` and `prod` are empty so far.

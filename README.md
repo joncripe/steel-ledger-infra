@@ -17,6 +17,7 @@ The Steel Ledger is a portal for an armored combat team, from event planning to 
 | [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod are empty for now. |
 | [`modules/`](modules/) | `network`, `database`, `ec2-mac-dev` |
 | [`.github/`](.github/) | PR, apply and nightly health workflows |
+| [`docs/scope.md`](docs/scope.md) | What the project is and how the repos fit together |
 | [`docs/adr/`](docs/adr/) | Why things are the way they are |
 
 ## The plan
