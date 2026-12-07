@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## What this repo is
-Terraform for all AWS infra behind **The Steel Ledger**: networking, RDS, Secrets Manager, CI identity and the EC2 Mac dev-environment module. Planned: S3 + CloudFront for the web client (TSL-43) and ECS Fargate for the API (TSL-18).
+Terraform for all AWS infra behind **The Steel Ledger**: DNS for `steelledger.app`, networking, RDS, Secrets Manager, S3 + CloudFront hosting for the web client, CI identity and the EC2 Mac dev-environment module. Planned: ECS Fargate for the API (TSL-18).
 
 ## Where the "why" lives
 - Overview: [README](./README.md)
@@ -10,7 +10,7 @@ Terraform for all AWS infra behind **The Steel Ledger**: networking, RDS, Secret
 - Jira: project `TSL`. Infra tickets sit under epic `TSL-39` (Platform & CI/CD).
 
 ## Stack
-Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no DynamoDB table. Reusable modules in `modules/` (`network`, `database`, `ec2-mac-dev`), called from `environments/dev` and `environments/dev-mac` with that env's settings as committed values (CI never sees tfvars). `stage` and `prod` are empty so far.
+Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no DynamoDB table. Reusable modules in `modules/` (`network`, `database`, `static-site`, `ec2-mac-dev`), called from `environments/dev` and `environments/dev-mac` with that env's settings as committed values (CI never sees tfvars). `stage` and `prod` are empty so far.
 
 ## Used by
 `steel-ledger-api` and `steel-ledger-ios` depend on resources provisioned here. Their CLAUDE.md files link back to this repo rather than duplicating infra details.
@@ -28,6 +28,6 @@ Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no Dynam
 - Roles: `steel-ledger-<env>-plan` (PRs, main) and `-apply` (only inside that GitHub Environment). Bootstrap has plan only
 
 ## Current status
-`bootstrap/` is live: S3 state bucket (with version cleanup), GitHub OIDC provider, 7 CI roles (`bootstrap-plan`, `{dev,stage,prod}-{plan,apply}`), and ECR repo `steel-ledger-api`. TSL-8 added to bootstrap: `dev-apply` write permissions for VPC/RDS, and a $25/mo Budgets alert (email read from SSM `/steel-ledger/budget-alert-email`).
+`bootstrap/` is live: S3 state bucket (with version cleanup), GitHub OIDC provider, 7 CI roles (`bootstrap-plan`, `{dev,stage,prod}-{plan,apply}`), and ECR repo `steel-ledger-api`. TSL-8 added to bootstrap: `dev-apply` write permissions for VPC/RDS, and a $25/mo Budgets alert (email read from SSM `/steel-ledger/budget-alert-email`). TSL-43 added `bootstrap/dns.tf`: the imported apex zone and domain registration (both `prevent_destroy`), the delegated `dev.steelledger.app` subzone, and a CAA record. No CI role can change zones, NS/SOA records or the registration. `dev-apply`'s write permissions are two managed policies (`steel-ledger-dev-infra-write`, `-infra-tag-guards`), because inline policies hit IAM's 10,240-byte per-role cap. See ADR 0011.
 
-`environments/dev` has the VPC (public/private subnets in 2 AZs, no NAT, empty `api` SG for TSL-18) and RDS Postgres 18 (db.t4g.micro, RDS-managed password in Secrets Manager). See ADR 0010, including the public-subnet-tasks risk to revisit before prod has real users. `environments/{stage,prod}` are still empty. The EC2 Mac lives in `environments/dev-mac`: built and verified, then torn down, and off in CI until TSL-44. `Infra health` runs a nightly OIDC check. ECS Fargate + ALB (TSL-18) not started.
+`environments/dev` has the VPC (public/private subnets in 2 AZs, no NAT, empty `api` SG for TSL-18) and RDS Postgres 18 (db.t4g.micro, RDS-managed password in Secrets Manager). See ADR 0010, including the public-subnet-tasks risk to revisit before prod has real users. It also serves the web client at `https://dev.steelledger.app` (`modules/static-site`: private bucket `steel-ledger-dev-web` behind CloudFront with OAC, ACM cert, security headers, SPA routing). Site files aren't in Terraform: a placeholder was uploaded by hand, and the web repo's deploy is TSL-46. Hostnames for every env are in ADR 0011. `environments/{stage,prod}` are still empty. The EC2 Mac lives in `environments/dev-mac`: built and verified, then torn down, and off in CI until TSL-44. `Infra health` runs a nightly OIDC check. ECS Fargate + ALB (TSL-18) not started.

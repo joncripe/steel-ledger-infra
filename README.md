@@ -7,7 +7,7 @@ Held together by thoughts, prayers, and point ties
 
 The Steel Ledger is a portal for an armored combat team, from event planning to armor lending. This repo is the armory behind it: every bit of AWS the web app, API and iOS app stand on, forged in Terraform and shipped through CI.
 
-**Stack:** Terraform · AWS (VPC, RDS Postgres, S3, Secrets Manager, ECR, IAM; next up: ECS Fargate, CloudFront, Route 53) · GitHub Actions with OIDC · tflint · Checkov
+**Stack:** Terraform · AWS (VPC, RDS Postgres, S3, CloudFront, Route 53, ACM, Secrets Manager, ECR, IAM; next up: ECS Fargate) · GitHub Actions with OIDC · tflint · Checkov
 
 ## Poke around
 
