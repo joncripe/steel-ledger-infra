@@ -62,9 +62,13 @@ resource "aws_db_parameter_group" "this" {
 
   # Refuse unencrypted connections (already the default since Postgres 15;
   # set explicitly so it can't drift).
+  # apply_method matches what AWS stores for this parameter. Left out, the
+  # provider defaults to "immediate", so every plan showed a change that
+  # did nothing.
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
   }
 
   # No log_statement (statement logging). Even "ddl" would write
