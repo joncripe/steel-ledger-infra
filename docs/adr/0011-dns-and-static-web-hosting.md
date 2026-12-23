@@ -24,7 +24,7 @@ Reserved, not to be used for anything else: `dev`, `stage`, `api`, `www`, `admin
 
 **Zones** (`bootstrap/dns.tf`, hand-applied)
 - The apex zone is imported, not recreated, with `prevent_destroy`. The registration points at its name servers, so recreating it would take the domain offline until the registration was fixed by hand.
-- dev gets its own delegated subzone, `dev.steelledger.app`, joined to the apex by an NS record. stage gets one when it joins `infra_envs`. prod has no subzone: its records live in the apex zone.
+- dev and stage each get their own delegated subzone (`dev.steelledger.app`, `stage.steelledger.app`), joined to the apex by an NS record. prod has no subzone: its records live in the apex zone.
 - A CAA record on the apex allows only Amazon's certificate authorities (`amazon.com`, `amazontrust.com`, `awstrust.com`, `amazonaws.com`) to issue certs. Subzones have none of their own, so CAs fall back to it.
 - Env roots find their zone with `data "aws_route53_zone"` by name. They can't read bootstrap's state (ADR 0008), and a name lookup needs no extra permissions.
 
@@ -33,10 +33,10 @@ Reserved, not to be used for anything else: `dev`, `stage`, `api`, `www`, `admin
 
 **CI permissions** (`bootstrap/ci-policies.tf`)
 - Every CI role gets three Deny statements: no creating, deleting or reconfiguring any zone (`NoZoneChanges`); no NS or SOA record changes anywhere (`NoZoneWiringRecords`); and no domain registration changes (`NoDomainChanges`). Reading stays allowed, so plan can check for drift.
-- An env's apply role may only write records in its own subzone (one zone ARN), and may only request certs for its own names (`acm:DomainNames` limited to `dev.steelledger.app` and `*.dev.steelledger.app`). When prod joins `infra_envs`, it gets the apex zone limited by `route53:ChangeResourceRecordSetsNormalizedRecordNames` instead.
-- Web bucket writes are pinned to the bucket's ARN, so its name is fixed: `steel-ledger-<env>-web`. No CI role gets `s3:PutObject` on it.
-- CloudFront's three Create calls (distribution, origin access control, response headers policy) can't be limited to an ARN, so they're allowed on `*` in us-east-1. Everything after create is pinned to this account's CloudFront resources, and the environment-tag Denies still apply to the distribution.
-- The infra-write permissions are managed policies, not inline. All of a role's inline policies share one 10,240-byte cap, and `dev-apply` passed it once the web actions were added. A managed policy has its own 6,144-character cap, and a role can attach 10. The Allows and the tag Denies are in two separate policies.
+- Every env's apply role can build its web site. It may only write A, AAAA and CNAME records for its own names, and only request certs for them. dev and stage own everything in their subzone. prod shares the apex zone, so it's limited to `steelledger.app`, `www` and their cert validation records.
+- Web bucket writes are pinned to the bucket's ARN, so its name is fixed: `steel-ledger-<env>-web`. The apply roles can't upload to it.
+- CloudFront's Create calls (distribution, origin access control, response headers policy, and prod's function) can't be limited to an ARN, so they're allowed on `*` in us-east-1. Everything after create is pinned to this account's CloudFront resources, and the environment-tag Denies still apply to the distribution. Origin access controls and response headers policies can't be tagged. dev applies from any branch, so it's pinned to its own two by ID.
+- The write permissions are managed policies, not inline. All of a role's inline policies share one 10,240-byte cap, and `dev-apply` passed it once the web actions were added. A managed policy has its own 6,144-character cap, and a role can attach 10. Web, infra and the tag Denies are separate policies.
 
 **Web hosting** (`modules/static-site`, called from each env root)
 - A private S3 bucket: public access block, ACLs off (`BucketOwnerEnforced`), SSE-S3, versioning, and a lifecycle rule that expires old versions after 30 days and abandoned uploads after 7.
@@ -44,13 +44,18 @@ Reserved, not to be used for anything else: `dev`, `stage`, `api`, `www`, `admin
 - HTTPS only (redirect), TLS 1.2 minimum (`TLSv1.2_2021`), the env's own ACM cert (us-east-1, DNS-validated by Terraform), and A/AAAA alias records.
 - A response headers policy on every response: HSTS (1 year, including subdomains), a strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options: DENY` and a strict referrer policy.
 - SPA routing: S3's 403 and 404 for a missing path return `/index.html` with status 200. A private bucket answers 403 for a missing file, so both codes are mapped.
-- AWS's managed `CachingOptimized` cache policy. TSL-46 sets `Cache-Control: no-cache` on `index.html` so deploys show up quickly.
-- Site files are not managed by Terraform. A placeholder page is uploaded once by hand. The web repo's deploy (TSL-46) uploads builds later, with its own role.
+- AWS's managed `CachingOptimized` cache policy. The web deploy sets `Cache-Control: no-cache` on `index.html` so deploys show up quickly.
+- Site files are not managed by Terraform. The web repo's CI uploads them.
+- In prod, a CloudFront Function redirects `www` to the apex.
+
+**Web deploys** (`bootstrap/web-deploy.tf`)
+- One role per env, `steel-ledger-<env>-web-deploy`, trusted only by the web repo's matching GitHub Environment. stage and prod also require `main`; dev accepts any branch, like infra's dev (ADR 0009).
+- Each role can upload to its own bucket and clear its own distribution's cache. It can't read, list or delete.
 
 ## Consequences
 Costs: $0.50/mo per hosted zone (the apex, plus one per env subzone). The CloudFront always-free tier and free ACM public certs cover dev's traffic.
 
-Each environment's DNS changes are limited to one zone, so a mistake in dev can't affect prod's records, and no pipeline can take the domain offline. Adding stage is one entry in `env_subzones` plus `infra_envs`, a hand-applied bootstrap change.
+Each environment's DNS changes are limited to its own names, so a mistake in dev can't affect prod's records, and no pipeline can change the zones or the registration. Deploys never delete, so old assets pile up slowly in the bucket, and pages opened before a deploy keep working.
 
 Trade-offs, to revisit before prod has real users:
 - **No DNSSEC.** It needs a KMS signing key (about $1/mo) and a DS record at the registry. A lost or mis-rotated key takes the whole domain offline.
@@ -62,4 +67,5 @@ Trade-offs, to revisit before prod has real users:
 - **No geo restriction.** The site is public.
 - Importing the registration puts the registrant's contact details in bootstrap state. Of the CI roles, only `bootstrap-plan` can read that state.
 - Mapping 403 and 404 to `index.html` hides real origin errors from users, who see the app instead of an error page.
-- CloudFront origin access controls and response headers policies can't carry tags, so the environment-tag Denies don't cover them. That matters once stage and prod share the account.
+- stage's and prod's apply roles can change any env's origin access controls and response headers policies, dev's included, because those can't be tagged. Both only run from `main`.
+- If dev's origin access control or response headers policy is ever recreated, its new ID has to be updated in bootstrap by hand.

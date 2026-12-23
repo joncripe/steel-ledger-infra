@@ -14,8 +14,8 @@ The Steel Ledger is a portal for an armored combat team, from event planning to 
 | Folder | What's in it |
 |---|---|
 | [`bootstrap/`](bootstrap/) | State bucket, OIDC, CI roles and their guardrails, ECR, budget alert. Applied by hand. |
-| [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod are empty for now. |
-| [`modules/`](modules/) | `network`, `database`, `ec2-mac-dev` |
+| [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
+| [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
 | [`.github/`](.github/) | PR, apply and nightly health workflows |
 | [`docs/scope.md`](docs/scope.md) | What the project is and how the repos fit together |
 | [`docs/adr/`](docs/adr/) | Why things are the way they are |
@@ -41,7 +41,7 @@ graph LR
     ECR[ECR] --> API
 ```
 
-Live today in dev: the VPC, RDS, Secrets Manager and ECR. The rest is next.
+Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. The API is next.
 
 ## How changes ship
 
@@ -57,6 +57,7 @@ PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
 | State | [S3 state locking](docs/adr/0004-s3-native-state-locking.md) · [Bootstrap state](docs/adr/0007-bootstrap-state-in-s3.md) |
 | CI and access | [GitHub OIDC](docs/adr/0005-github-oidc-for-ci.md) · [Plan/apply roles](docs/adr/0008-ci-plan-apply-role-split.md) · [Promotion](docs/adr/0009-ci-apply-and-promotion.md) |
 | Network and data | [VPC without NAT](docs/adr/0010-vpc-no-nat-and-rds.md) |
+| Web | [DNS and static hosting](docs/adr/0011-dns-and-static-web-hosting.md) |
 | Monitoring | [Alerting (proposed)](docs/adr/0012-alerting-cloudwatch-email.md) |
 | Compute | [App Runner (superseded)](docs/adr/0001-app-runner-vs-fargate.md) · [Shared ECR](docs/adr/0006-shared-ecr-registry.md) |
 
