@@ -15,7 +15,7 @@ TSL-19 adds apply to CI. The first plan was to apply every environment on merge 
   - `"auto"`: applied on every merge to main (dev), and on demand from **Run workflow** (for example, to re-apply after a manual change in the console).
   - `"manual"`: applied only from **Run workflow** on `Terraform apply`, which promotes whatever is on main (stage, prod).
   - `false`: never applied by CI (bootstrap, dev-mac).
-- **`stage` and `prod` only accept runs from `main`; `dev` is a sandbox.** No Environment has required reviewers. The apply roles only trust their own `environment:<env>` (ADR 0008), so the stage and prod branch rule is what stops unmerged code from reaching them. Clicking Run is the approval. dev has no branch rule, so any branch can be applied there to try something out.
+- **`stage` and `prod` only accept runs from `main`; `dev` is a sandbox.** No Environment has required reviewers. The apply roles only trust their own `environment:<env>` (ADR 0008), and stage's and prod's also require `main`, so unmerged code can't reach them. Clicking Run is the approval. dev has no branch rule, so any branch can be applied there to try something out.
 - **One apply per environment at a time.** The concurrency group is per environment, with `cancel-in-progress: false`, so an apply is never stopped mid-write.
 - **The public repo never sees plan details.** PR comments, logs and job summaries show only the summary line, changed resource addresses and error headlines.
 

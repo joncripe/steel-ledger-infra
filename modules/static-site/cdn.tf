@@ -1,9 +1,8 @@
 # CloudFront: the only way in to the private bucket (bucket.tf). Visitors hit
 # CloudFront over HTTPS, and CloudFront fetches files from S3 on their behalf.
 
-# AWS's own caching rules for static files (long cache, compressed). TSL-46
-# sets Cache-Control: no-cache on index.html, which shortens its cache to
-# about a second (this policy's minimum), so a deploy shows up quickly.
+# AWS's own caching rules for static files (long cache, compressed). The web
+# deploy's Cache-Control headers can shorten it.
 data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
@@ -60,6 +59,17 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   }
 }
 
+# Redirects any extra hostnames to the main one.
+resource "aws_cloudfront_function" "redirect" {
+  count = length(var.domain_names) > 1 ? 1 : 0
+
+  # CI can only manage this name prefix (bootstrap/ci-policies.tf).
+  name    = "${var.name}-web-redirect"
+  comment = "Redirects other hostnames to ${var.domain_names[0]}"
+  runtime = "cloudfront-js-2.0"
+  code    = templatefile("${path.module}/redirect.js.tftpl", { host = var.domain_names[0] })
+}
+
 resource "aws_cloudfront_distribution" "web" {
   #checkov:skip=CKV_AWS_68:No WAF. It costs ~$6/mo plus per-request fees, and this is a public static site with nothing to attack. Revisit if the site takes user input.
   #checkov:skip=CKV2_AWS_47:No WAF, so no Log4j rule either (same reason as CKV_AWS_68).
@@ -90,6 +100,15 @@ resource "aws_cloudfront_distribution" "web" {
 
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.redirect
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value.arn
+      }
+    }
   }
 
   # Single-page app routing: /settings isn't a file, so S3 says "not found".
@@ -117,7 +136,7 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = var.certificate_arn
+    acm_certificate_arn      = aws_acm_certificate_validation.web.certificate_arn # waits for issuance
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }
