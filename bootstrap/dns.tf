@@ -3,23 +3,22 @@
 #   apex zone   - steelledger.app. Route 53 Domains created it when the
 #                 domain was bought (TSL-55); imported here, never recreated.
 #                 prod's records live in it.
-#   env subzones - dev.steelledger.app (stage.steelledger.app later). Each is
+#   env subzones - dev.steelledger.app, stage.steelledger.app. Each is
 #                 its own hosted zone, delegated from the apex by an NS
 #                 record, so an env's apply role can be limited to "this one
 #                 zone" by ARN (ci-policies.tf).
 #   registration - the domain itself (auto-renew, transfer lock, privacy).
 #
 # Lives in bootstrap/ because zones are shared, long-lived foundations: an
-# env's apply role can write records inside its own subzone, and no CI role
-# can create, delete or re-delegate any zone (guardrails in ci-policies.tf). Changes here are applied by hand.
+# env's apply role can write its own records, and no CI role can create,
+# delete or re-delegate any zone (guardrails in ci-policies.tf). Changes here
+# are applied by hand.
 
 locals {
   domain = "steelledger.app"
 
-  # Envs that get their own delegated subzone. stage joins when it joins
-  # infra_envs (ci-policies.tf); until then it'd be $0.50/mo for nothing.
-  # prod has no subzone: it uses the apex zone itself.
-  env_subzones = toset(["dev"])
+  # Envs with their own subzone. prod uses the apex zone.
+  env_subzones = toset(["dev", "stage"])
 }
 
 # --- Apex zone ---------------------------------------------------------------

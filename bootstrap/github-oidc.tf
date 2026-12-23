@@ -90,6 +90,17 @@ data "aws_iam_policy_document" "ci_trust" {
       variable = "token.actions.githubusercontent.com:sub"
       values   = [for ctx in each.value.subs : "repo:${local.github_sub_repo}:${ctx}"]
     }
+
+    # stage and prod apply only from main.
+    dynamic "condition" {
+      for_each = each.value.access == "apply" && each.value.env != "dev" ? [1] : []
+
+      content {
+        test     = "StringEquals"
+        variable = "token.actions.githubusercontent.com:ref"
+        values   = ["refs/heads/main"]
+      }
+    }
   }
 }
 

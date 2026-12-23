@@ -1,0 +1,10 @@
+function handler(event) {
+  var request = event.request;
+  if (request.headers.host.value === "${host}") return request;
+  var query = request.rawQueryString();
+  return {
+    statusCode: 301,
+    statusDescription: "Moved Permanently",
+    headers: { location: { value: "https://${host}" + request.uri + (query ? "?" + query : "") } },
+  };
+}

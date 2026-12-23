@@ -1,31 +1,40 @@
-# dev web site (TSL-43): private bucket + CloudFront, served at
-# https://dev.steelledger.app. The page itself is uploaded separately: by
-# hand once for now, then by the web repo's deploy (TSL-46).
+# dev web site hosting: https://dev.steelledger.app
+
+data "aws_route53_zone" "web" {
+  name         = "dev.steelledger.app" # made in bootstrap/dns.tf
+  private_zone = false
+}
 
 module "web" {
   source = "../../modules/static-site"
 
-  name         = "steel-ledger-dev" # bucket becomes steel-ledger-dev-web, as the CI role requires
-  domain_names = [local.web_domain]
-
-  # The validation resource's ARN, not the cert's: CloudFront waits until
-  # ACM has actually issued the certificate.
-  certificate_arn = aws_acm_certificate_validation.web.certificate_arn
+  name         = "steel-ledger-dev"
+  zone_id      = data.aws_route53_zone.web.zone_id
+  domain_names = ["dev.steelledger.app"]
 }
 
-# Points the hostname at CloudFront. An "alias" record is a Route 53 record
-# that targets an AWS resource directly. A is for IPv4 and AAAA for IPv6;
-# the distribution answers on both.
-resource "aws_route53_record" "web" {
-  for_each = toset(["A", "AAAA"])
+# Resources moved from this root into the module.
+moved {
+  from = aws_acm_certificate.web
+  to   = module.web.aws_acm_certificate.web
+}
 
-  zone_id = data.aws_route53_zone.dev.zone_id
-  name    = local.web_domain
-  type    = each.key
+moved {
+  from = aws_acm_certificate_validation.web
+  to   = module.web.aws_acm_certificate_validation.web
+}
 
-  alias {
-    name                   = module.web.distribution_domain_name
-    zone_id                = module.web.distribution_hosted_zone_id
-    evaluate_target_health = false # CloudFront has no health to evaluate
-  }
+moved {
+  from = aws_route53_record.web_cert_validation
+  to   = module.web.aws_route53_record.cert_validation
+}
+
+moved {
+  from = aws_route53_record.web["A"]
+  to   = module.web.aws_route53_record.alias["dev.steelledger.app/A"]
+}
+
+moved {
+  from = aws_route53_record.web["AAAA"]
+  to   = module.web.aws_route53_record.alias["dev.steelledger.app/AAAA"]
 }

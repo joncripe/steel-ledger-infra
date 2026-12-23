@@ -4,7 +4,7 @@ variable "name" {
 }
 
 variable "domain_names" {
-  description = "Hostnames the site answers to, e.g. [\"dev.steelledger.app\"]. The certificate must cover every one."
+  description = "Hostnames the site answers to, e.g. [\"dev.steelledger.app\"]. The first is the main one; any others redirect to it."
   type        = list(string)
 
   validation {
@@ -13,8 +13,8 @@ variable "domain_names" {
   }
 }
 
-variable "certificate_arn" {
-  description = "ACM certificate for domain_names. CloudFront only accepts certificates from us-east-1. Pass the validated certificate's ARN so CloudFront waits for the validation."
+variable "zone_id" {
+  description = "Route 53 zone that holds domain_names."
   type        = string
 }
 

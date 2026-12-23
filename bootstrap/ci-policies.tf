@@ -3,9 +3,11 @@
 #   every role - read AWS config (ReadOnlyAccess), but only its own state
 #                file, and no secret values or log contents (guardrails below).
 #   apply only - also write its own state file and lock.
-#   infra apply - also build that env's VPC + database (TSL-8) and its static
-#                 web site + DNS records (TSL-43). Only envs listed in
-#                 local.infra_envs get this.
+#   every apply - also build that env's static web site, cert and DNS records.
+#   infra apply - also build that env's VPC + database (TSL-8). Only envs
+#                 listed in local.infra_envs get this.
+#
+# The web repo's upload roles are separate: web-deploy.tf.
 #
 # No role can ever change the DNS zones themselves or the domain
 # registration (dns.tf): those are hand-applied only.
@@ -21,13 +23,39 @@ locals {
 
   apply_roles = { for k, r in local.ci_roles : k => r if r.access == "apply" }
 
-  # Environments whose apply role may build real resources. stage and prod
-  # join when their folders get code (they're still empty).
+  # Environments whose apply role may build a network and database.
   infra_envs        = ["dev"]
   infra_apply_roles = { for k, r in local.apply_roles : k => r if contains(local.infra_envs, r.env) }
 
-  # env => its DNS subzone name, e.g. dev => "dev.steelledger.app" (dns.tf).
-  env_zone_names = { for env in local.env_subzones : env => "${env}.${local.domain}" }
+  # DNS records and certs each env's web site may create. "_" + 32
+  # characters matches ACM's cert validation records.
+  web_dns = merge(
+    { for env in local.env_subzones : env => {
+      zone_arn     = aws_route53_zone.env[env].arn
+      cert_names   = ["${env}.${local.domain}", "*.${env}.${local.domain}"]
+      record_names = ["${env}.${local.domain}", "*.${env}.${local.domain}"]
+    } },
+    { prod = {
+      zone_arn   = aws_route53_zone.apex.arn
+      cert_names = [local.domain, "www.${local.domain}"]
+      record_names = flatten([for name in [local.domain, "www.${local.domain}"] : [
+        name,
+        "_${join("", [for i in range(32) : "?"])}.${name}",
+      ]])
+    } },
+  )
+
+  # CloudFront resources that can't be tagged. dev is pinned to its own by
+  # ID; update these if they're ever recreated.
+  web_untaggable_arns = {
+    for env in local.environments : env => env == "dev" ? [
+      "arn:aws:cloudfront::${local.account_id}:origin-access-control/ENJOWHJUB8NPA",
+      "arn:aws:cloudfront::${local.account_id}:response-headers-policy/36c9bbc2-4bd4-4cdd-8d73-77623b159903",
+      ] : [
+      "arn:aws:cloudfront::${local.account_id}:origin-access-control/*",
+      "arn:aws:cloudfront::${local.account_id}:response-headers-policy/*",
+    ]
+  }
 
   # modules/network: VPC, subnets, internet gateway, route tables, the S3
   # gateway endpoint and security groups.
@@ -91,7 +119,7 @@ locals {
   # modules/static-site: the web bucket's settings. (Each Delete* call on a
   # bucket setting is authorized by its Put* action, e.g. removing the
   # public access block needs s3:PutBucketPublicAccessBlock.)
-  # No s3:PutObject: CI never uploads site files (TSL-46 adds that).
+  # No s3:PutObject: uploads use the web-deploy.tf roles.
   web_bucket_write_actions = [
     "s3:CreateBucket",
     "s3:DeleteBucket",
@@ -122,13 +150,20 @@ locals {
     "cloudfront:DeleteDistribution",
     "cloudfront:TagResource",
     "cloudfront:UntagResource",
+  ]
+
+  web_untaggable_actions = [
     "cloudfront:UpdateOriginAccessControl",
     "cloudfront:DeleteOriginAccessControl",
     "cloudfront:UpdateResponseHeadersPolicy",
     "cloudfront:DeleteResponseHeadersPolicy",
   ]
 
-  web_cdn_write_actions = concat(local.web_cdn_create_actions, local.web_cdn_manage_actions)
+  web_cdn_write_actions = concat(
+    local.web_cdn_create_actions,
+    local.web_cdn_manage_actions,
+    local.web_untaggable_actions,
+  )
 
   # TLS certs. Requesting one is a separate statement below, limited to the
   # env's own names.
@@ -202,7 +237,7 @@ data "aws_iam_policy_document" "ci_guardrails" {
   }
 
   # DNS foundations (dns.tf) are hand-applied only. CI may write ordinary
-  # records inside a zone (infra-write, below), but never create, delete
+  # records inside a zone (web-write, below), but never create, delete
   # or reconfigure a zone. Covers every zone, including ones made later.
   statement {
     sid    = "NoZoneChanges"
@@ -310,8 +345,7 @@ resource "aws_iam_role_policy" "ci_state_write" {
   policy = data.aws_iam_policy_document.ci_state_write[each.key].json
 }
 
-# Infra apply roles: build their own environment's VPC, database, static web
-# site, certificate and DNS records.
+# Infra apply roles: build their own environment's VPC and database.
 #
 # EC2 and RDS permissions mostly can't be pinned to one resource ARN ahead
 # of time (the IDs don't exist until create), so the allows use "*" limited
@@ -392,8 +426,13 @@ data "aws_iam_policy_document" "ci_infra_write" {
       values   = ["rds.amazonaws.com"]
     }
   }
+}
 
-  # --- Static web site (TSL-43) ---------------------------------------------
+# Every apply role: build its own env's web site, certificate and DNS records.
+data "aws_iam_policy_document" "ci_web_write" {
+  #checkov:skip=CKV_AWS_356:CloudFront Create* and acm:RequestCertificate can't be limited to an ARN. The Deny statements below block other environments' resources.
+  #checkov:skip=CKV_AWS_111:Same as above. Everything after create is pinned by ARN or the environment tag.
+  for_each = local.apply_roles
 
   # Only the env's own bucket. Bucket names are known ahead of time, so this
   # one is pinned by ARN. Must match the name modules/static-site builds.
@@ -419,16 +458,10 @@ data "aws_iam_policy_document" "ci_infra_write" {
     }
   }
 
-  # Changing or deleting what already exists is pinned to this account's
-  # distributions, OACs and policies.
   statement {
-    sid     = "WebCdn"
-    actions = local.web_cdn_manage_actions
-    resources = [
-      "arn:aws:cloudfront::${local.account_id}:distribution/*",
-      "arn:aws:cloudfront::${local.account_id}:origin-access-control/*",
-      "arn:aws:cloudfront::${local.account_id}:response-headers-policy/*",
-    ]
+    sid       = "WebCdn"
+    actions   = local.web_cdn_manage_actions
+    resources = ["arn:aws:cloudfront::${local.account_id}:distribution/*"]
 
     condition {
       test     = "StringEquals"
@@ -437,9 +470,38 @@ data "aws_iam_policy_document" "ci_infra_write" {
     }
   }
 
-  # Certs may only be requested for the env's own names: dev.steelledger.app
-  # and anything under it (api.dev..., a future *.dev wildcard). CloudFront
-  # only accepts certs from us-east-1, which is our region.
+  statement {
+    sid       = "WebCdnUntaggable"
+    actions   = local.web_untaggable_actions
+    resources = local.web_untaggable_arns[each.value.env]
+  }
+
+  # prod's www redirect function.
+  dynamic "statement" {
+    for_each = each.value.env == "prod" ? [1] : []
+
+    content {
+      sid       = "WebRedirectCreate"
+      actions   = ["cloudfront:CreateFunction"]
+      resources = ["*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = each.value.env == "prod" ? [1] : []
+
+    content {
+      sid = "WebRedirect"
+      actions = [
+        "cloudfront:UpdateFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:DeleteFunction",
+      ]
+      resources = ["arn:aws:cloudfront::${local.account_id}:function/steel-ledger-prod-web-*"]
+    }
+  }
+
+  # Certs only for the env's own names.
   statement {
     sid       = "CertRequest"
     actions   = ["acm:RequestCertificate"]
@@ -448,7 +510,7 @@ data "aws_iam_policy_document" "ci_infra_write" {
     condition {
       test     = "ForAllValues:StringLike"
       variable = "acm:DomainNames"
-      values   = [local.env_zone_names[each.value.env], "*.${local.env_zone_names[each.value.env]}"]
+      values   = local.web_dns[each.value.env].cert_names
     }
 
     condition {
@@ -464,27 +526,30 @@ data "aws_iam_policy_document" "ci_infra_write" {
     resources = ["arn:aws:acm:${var.aws_region}:${local.account_id}:certificate/*"]
   }
 
-  # Records only in the env's own subzone (dns.tf). This is the whole point
-  # of the subzone: "dev may write in this one zone" is a single ARN. The
-  # NoZoneWiringRecords guardrail still blocks NS/SOA inside it.
-  # prod has no subzone; when it joins infra_envs, give it the apex zone
-  # limited by route53:ChangeResourceRecordSetsNormalizedRecordNames
-  # instead (ADR 0011). Until then, an env without a subzone fails here.
+  # Records only for the env's own names, and only these types.
   statement {
     sid       = "DnsRecords"
     actions   = ["route53:ChangeResourceRecordSets"]
-    resources = [aws_route53_zone.env[each.value.env].arn]
-  }
+    resources = [local.web_dns[each.value.env].zone_arn]
 
+    condition {
+      test     = "ForAllValues:StringLike"
+      variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
+      values   = local.web_dns[each.value.env].record_names
+    }
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "route53:ChangeResourceRecordSetsRecordTypes"
+      values   = ["A", "AAAA", "CNAME"]
+    }
+  }
 }
 
-# The environment-tag Denies for the allows above, in their own policy. Both
-# policies are managed (not inline) because a role's inline policies share
-# one 10,240-byte cap, and this role passed it once the web actions joined
-# the lists. A managed policy has its own 6,144-byte cap, and a role can
-# attach 10.
+# Denies for resources tagged as another env. See ADR 0011 for why these are
+# managed policies.
 data "aws_iam_policy_document" "ci_infra_tag_guards" {
-  for_each = local.infra_apply_roles
+  for_each = local.apply_roles
 
   # Guardrails: never touch, or create, something tagged as another env.
   # Untagged resources (and actions that don't support tags) aren't
@@ -542,15 +607,29 @@ resource "aws_iam_role_policy_attachment" "ci_infra_write" {
   policy_arn = aws_iam_policy.ci_infra_write[each.key].arn
 }
 
+resource "aws_iam_policy" "ci_web_write" {
+  for_each = local.apply_roles
+
+  name   = "steel-ledger-${each.value.env}-web-write"
+  policy = data.aws_iam_policy_document.ci_web_write[each.key].json
+}
+
+resource "aws_iam_role_policy_attachment" "ci_web_write" {
+  for_each = local.apply_roles
+
+  role       = aws_iam_role.ci[each.key].name
+  policy_arn = aws_iam_policy.ci_web_write[each.key].arn
+}
+
 resource "aws_iam_policy" "ci_infra_tag_guards" {
-  for_each = local.infra_apply_roles
+  for_each = local.apply_roles
 
   name   = "steel-ledger-${each.value.env}-infra-tag-guards"
   policy = data.aws_iam_policy_document.ci_infra_tag_guards[each.key].json
 }
 
 resource "aws_iam_role_policy_attachment" "ci_infra_tag_guards" {
-  for_each = local.infra_apply_roles
+  for_each = local.apply_roles
 
   role       = aws_iam_role.ci[each.key].name
   policy_arn = aws_iam_policy.ci_infra_tag_guards[each.key].arn

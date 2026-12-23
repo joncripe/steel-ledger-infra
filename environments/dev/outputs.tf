@@ -22,15 +22,15 @@ output "db_master_user_secret_arn" {
 
 output "web_url" {
   description = "Where the dev web site is served."
-  value       = "https://${local.web_domain}"
+  value       = "https://dev.steelledger.app"
 }
 
 output "web_bucket_name" {
-  description = "Bucket the built web app is uploaded to (by hand for now, TSL-46 later)."
+  description = "Bucket the web repo's deploy uploads to."
   value       = module.web.bucket_name
 }
 
 output "web_distribution_id" {
-  description = "CloudFront distribution ID, for clearing the cache after an upload."
+  description = "Set as WEB_DISTRIBUTION_ID in the web repo's dev Environment."
   value       = module.web.distribution_id
 }

@@ -1,8 +1,7 @@
 # The private bucket that holds the built web app (index.html + assets).
 #
 # Nothing public can read it: the only reader is CloudFront, through the
-# bucket policy in cdn.tf. CI never uploads here (TSL-46 adds that, with its
-# own role).
+# bucket policy in cdn.tf. The web repo's CI uploads the files.
 
 resource "aws_s3_bucket" "web" {
   #checkov:skip=CKV_AWS_145:SSE-S3 (AES256) is enough for public site files. A KMS key would add ~$1/mo and a key policy for CloudFront to read through, and protects nothing secret.
