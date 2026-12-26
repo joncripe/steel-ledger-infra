@@ -1,13 +1,24 @@
 # steel-ledger-infra
+
 [![Terraform PR](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-pr.yml/badge.svg)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-pr.yml)
 [![Terraform apply](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml)
 [![Infra health](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml)
 
-Held together by thoughts, prayers, and point ties
+The Steel Ledger is a portal for an armored combat team. This repo is the armory behind it: all the infrastructure for the web app, API and iOS app, written in Terraform.
 
-The Steel Ledger is a portal for an armored combat team, from event planning to armor lending. This repo is the armory behind it: every bit of AWS the web app, API and iOS app stand on, forged in Terraform and shipped through CI.
+Held together by thoughts, prayers, and point ties.
 
 **Stack:** Terraform · AWS (VPC, RDS Postgres, S3, CloudFront, Route 53, ACM, Secrets Manager, ECR, IAM; next up: ECS Fargate) · GitHub Actions with OIDC · tflint · Checkov
+
+- [What the project is and how the repos fit together](docs/scope.md)
+- [Architecture diagram](#the-plan)
+- [Decisions](docs/adr/)
+
+## How changes ship
+
+PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
+
+PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
 
 ## Poke around
 
@@ -17,8 +28,6 @@ The Steel Ledger is a portal for an armored combat team, from event planning to 
 | [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
 | [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
 | [`.github/`](.github/) | PR, apply and nightly health workflows |
-| [`docs/scope.md`](docs/scope.md) | What the project is and how the repos fit together |
-| [`docs/adr/`](docs/adr/) | Why things are the way they are |
 
 ## The plan
 
@@ -42,12 +51,6 @@ graph LR
 ```
 
 Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. The API is next.
-
-## How changes ship
-
-PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
-
-PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
 
 ## Decisions
 

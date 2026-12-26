@@ -21,6 +21,7 @@ Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no Dynam
 - New root folder? Add it to `.github/terraform-roots.json`; its state key must sit under `<env>/` (ADR 0008)
 - New resource type in an env? Add its write permissions to `bootstrap/ci-policies.tf` first (hand-applied)
 - Public repo: CI never prints full plans, state or tfvars, only summaries
+- Pin GitHub Actions to a full commit SHA, with the version in a comment
 
 ## CI (ADR 0008, 0009)
 - PR: fmt, validate, tflint, checkov (inline `#checkov:skip` with a reason), plus a summary-only plan comment per root

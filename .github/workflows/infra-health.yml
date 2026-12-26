@@ -27,7 +27,8 @@ jobs:
     name: OIDC auth (dev)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7 # needed to use the local setup action
+      # Needed to use the local setup action.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Same OIDC login the PR plan job uses, so this nightly run catches a
       # broken OIDC provider, dev-plan role or AWS_ACCOUNT_ID repo variable.
