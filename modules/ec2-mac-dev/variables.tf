@@ -55,7 +55,7 @@ variable "root_volume_size_gb" {
 }
 
 variable "macos_ami_name_filter" {
-  description = "Name filter for the EC2 macOS AMI lookup. Defaults to the latest arm64 macOS 14 AMI."
+  description = "Name filter for the EC2 macOS AMI lookup. Defaults to the latest arm64 macOS 26 AMI."
   type        = string
-  default     = "amzn-ec2-macos-14*-arm64"
+  default     = "amzn-ec2-macos-26*-arm64"
 }
