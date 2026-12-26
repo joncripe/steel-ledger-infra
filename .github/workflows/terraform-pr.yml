@@ -31,7 +31,7 @@ jobs:
       all: ${{ steps.read.outputs.all }}
       plan: ${{ steps.read.outputs.plan }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Read .github/terraform-roots.json
         id: read
@@ -43,7 +43,7 @@ jobs:
     name: fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/terraform-setup
 
       # Whole repo in one go, modules included. -diff shows what to fix.
@@ -62,7 +62,7 @@ jobs:
       run:
         working-directory: ${{ matrix.root.dir }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/terraform-setup
 
       # -backend=false: download providers only, never touch the S3 state.
@@ -79,14 +79,14 @@ jobs:
     name: tflint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.tflint.d/plugins
           key: tflint-${{ hashFiles('.tflint.hcl') }}
 
-      - uses: terraform-linters/setup-tflint@v6
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with:
           tflint_version: v0.66.0
 
@@ -103,13 +103,13 @@ jobs:
     name: checkov
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Fails the build on any finding. Accepted findings get an inline
       #   #checkov:skip=<CHECK_ID>:<reason>
       # on the resource, so every exception is visible and explained.
       - name: checkov
-        uses: bridgecrewio/checkov-action@v12
+        uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
         with:
           directory: .
           framework: terraform
@@ -133,7 +133,7 @@ jobs:
       run:
         working-directory: ${{ matrix.root.dir }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Look-only role: can read AWS settings and this root's state, nothing else.
       - uses: ./.github/actions/terraform-setup
@@ -184,7 +184,7 @@ jobs:
       # so a PR with 10 pushes still has one plan comment per root.
       - name: Post plan to PR
         if: always() && steps.plan.outputs.exitcode != ''
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           ROOT: ${{ matrix.root.name }}
           DIR: ${{ matrix.root.dir }}
