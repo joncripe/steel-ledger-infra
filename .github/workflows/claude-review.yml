@@ -1,0 +1,67 @@
+# Claude reviews each PR once, when it opens or leaves draft.
+# Pushes don't trigger another review. Close and reopen the PR to get one.
+#
+# Runs on this repo's PRs, and the api, ios and web repos call it from main,
+# so a merged change here applies to all of them.
+name: Claude review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review]
+    paths-ignore: ["**/*.md"]
+  workflow_call:
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+
+# No id-token: write. The action doesn't need it when given github_token, and
+# PR jobs that have it can request AWS credentials.
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: review
+    # Fork and Dependabot PRs don't get the API key, so the review can't run there.
+    if: >-
+      !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Review PR ${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            The code is already checked out.
+
+            Start with `gh pr diff ${{ github.event.pull_request.number }}`. Open other
+            files only when you need them to confirm a problem.
+
+            Report only problems this PR introduces: bugs, security issues and broken
+            CLAUDE.md rules. Skip style, nitpicks and anything a linter would catch.
+            Check each problem against the code before you report it.
+
+            Post each problem as an inline comment with confirmed: true, five at most.
+            Then post one `gh pr comment` with a one or two sentence verdict, even if
+            you found nothing. Pass its text as a single-quoted --body.
+
+            This repo is public. Never quote secrets or account details in a comment.
+          claude_args: |
+            --model claude-sonnet-5-6
+            --effort medium
+            --max-turns 20
+            --max-budget-usd 0.50
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
