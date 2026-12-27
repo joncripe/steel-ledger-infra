@@ -14,21 +14,6 @@ Held together by thoughts, prayers, and point ties.
 - [Architecture diagram](#the-plan)
 - [Decisions](docs/adr/)
 
-## How changes ship
-
-PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
-
-PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
-
-## Poke around
-
-| Folder | What's in it |
-|---|---|
-| [`bootstrap/`](bootstrap/) | State bucket, OIDC, CI roles and their guardrails, ECR, budget alert. Applied by hand. |
-| [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
-| [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
-| [`.github/`](.github/) | PR, apply and nightly health workflows |
-
 ## The plan
 
 ```mermaid
@@ -51,6 +36,21 @@ graph LR
 ```
 
 Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. The API is next.
+
+## How changes ship
+
+PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
+
+PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
+
+## Poke around
+
+| Folder | What's in it |
+|---|---|
+| [`bootstrap/`](bootstrap/) | State bucket, OIDC, CI roles and their guardrails, ECR, budget alert. Applied by hand. |
+| [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
+| [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
+| [`.github/`](.github/) | PR, apply and nightly health workflows |
 
 ## Decisions
 
