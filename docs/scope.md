@@ -22,11 +22,11 @@ The Steel Ledger is a portal for an armored combat team, from event planning to 
 | [steel-ledger-web](https://github.com/joncripe/steel-ledger-web) | React + Vite web client |
 | [steel-ledger-ios](https://github.com/joncripe/steel-ledger-ios) | SwiftUI iOS app |
 
-The web and iOS apps both talk to the API. The API and its database run on the AWS infrastructure in this repo. See [the plan diagram](../README.md#the-plan).
+The web and iOS apps both talk to the API. The API and its database are hosted on the AWS infrastructure in this repo. See [the plan diagram](../README.md#the-plan).
 
 ## Where decisions live
 
 - Infrastructure: [docs/adr](adr/) in this repo
 - API: `docs/adr` in [steel-ledger-api](https://github.com/joncripe/steel-ledger-api/tree/main/docs/adr)
 - Web: `docs/adr` in [steel-ledger-web](https://github.com/joncripe/steel-ledger-web/tree/main/docs/adr)
-- Data model: documented in steel-ledger-api once the API exists
+- iOS: `docs/adr` in [steel-ledger-ios](https://github.com/joncripe/steel-ledger-ios/tree/main/docs/adr)
