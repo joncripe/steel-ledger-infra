@@ -4,7 +4,7 @@
 [![Terraform apply](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml)
 [![Infra health](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml)
 
-The Steel Ledger is a portal for an armored combat team. This repo is the armory behind it: all the infrastructure for the web app, API and iOS app, written in Terraform.
+The Steel Ledger is a portal for an armored combat team. This repo is the armory behind it: the AWS infrastructure for the web app and API, plus a rentable Mac for iOS work, written in Terraform.
 
 Held together by thoughts, prayers, and point ties.
 
@@ -35,7 +35,7 @@ graph LR
     ECR[ECR] --> API
 ```
 
-Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. The API is next.
+Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. API hosting is next.
 
 ## How changes ship
 
@@ -66,6 +66,6 @@ PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
 
 ## Rent-a-Mac
 
-No Mac, no Xcode, no iOS app. [`environments/dev-mac`](environments/dev-mac/) spins up an EC2 Mac (`mac2.metal`) on demand, reached over an SSH tunnel to VNC. Apple's licensing means a 24-hour minimum bill, so it stays off until there's real iOS work to do.
+The iOS app builds on GitHub's Mac runners. For hands-on Xcode work, [`environments/dev-mac`](environments/dev-mac/) spins up an EC2 Mac (`mac2.metal`) on demand, reached over an SSH tunnel to VNC. Apple's licensing means a 24-hour minimum bill, so it stays off unless it's needed.
 
 Setup and connecting: [docs/mac-setup.md](docs/mac-setup.md)
