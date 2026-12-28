@@ -8,7 +8,7 @@ The Steel Ledger is a portal for an armored combat team, from event planning to 
 
 | Stage | What |
 |---|---|
-| Web portal MVP | Sign in with Google, then an authenticated team landing page |
+| Web portal MVP | Public team pages that need no login, then Google sign-in and a landing page for members |
 | Team features | Whatever the team needs next, e.g. events, armor lending |
 | iOS pipeline | A one-screen SwiftUI app with PR checks and TestFlight builds, all on GitHub's Mac runners. A [Rent-a-Mac](mac-setup.md) is there if one is needed. |
 | iOS features | Same API, adds Sign in with Apple |

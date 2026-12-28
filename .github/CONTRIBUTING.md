@@ -4,7 +4,7 @@
 One branch per Jira ticket, named after the key (e.g. `TSL-43`). Small changes with no ticket use `type/short-description`, e.g. `fix/security-group-rule`, `docs/readme`.
 
 ## Commits
-One squashed commit per ticket: `TSL-123 Past-tense summary` (e.g. `TSL-8 Added VPC and RDS Postgres`). Small changes with no ticket get a past-tense title only.
+Past-tense title, no body. Work on a ticket starts with its key: `TSL-123 Past-tense summary`. Split a PR into one commit per logical change.
 
 ## Pull requests
 - Before pushing, run `terraform fmt -recursive` and `node scripts/lint.mjs`. CI runs these and the rest.
