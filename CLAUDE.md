@@ -19,8 +19,9 @@ Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no Dynam
 
 ## Conventions
 - `terraform plan` before every `apply`, no exceptions, even solo
-- Branches, commits and ADRs: [CONTRIBUTING.md](./.github/CONTRIBUTING.md)
+- Checks, branches, commits and ADRs: [CONTRIBUTING.md](./.github/CONTRIBUTING.md)
 - New resource type in an env? Add its write permissions to `bootstrap/ci-policies.tf` first (hand-applied)
+- CI can only create networks and databases in the envs listed in `infra_envs` (`bootstrap/ci-policies.tf`), currently just `dev`
 - Public repo: CI never prints full plans, state or tfvars, only summaries
 - Site files aren't in Terraform: `steel-ledger-web`'s CI uploads them (ADR 0011)
 - Apply roles' write permissions are managed policies, because inline ones hit IAM's 10,240-byte per-role cap
