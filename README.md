@@ -69,3 +69,7 @@ PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
 The iOS app builds on GitHub's Mac runners. For hands-on Xcode work, [`environments/dev-mac`](environments/dev-mac/) spins up an EC2 Mac (`mac2.metal`) on demand, reached over an SSH tunnel to VNC. Apple's licensing means a 24-hour minimum bill, so it stays off unless it's needed.
 
 Setup and connecting: [docs/mac-setup.md](docs/mac-setup.md)
+
+## Built with AI
+
+I build this with Claude Code as a coding assistant. I make the design decisions, review the changes, and own the result. The reasoning is in the [decision records](docs/adr/).
