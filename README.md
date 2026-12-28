@@ -41,7 +41,7 @@ Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and E
 
 PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
 
-PR checks: `fmt` · `validate` · `tflint` · `Checkov` · `plan`
+PR checks: `fmt` · `conventions` · `validate` · `tflint` · `Checkov` · `plan`
 
 ## Poke around
 

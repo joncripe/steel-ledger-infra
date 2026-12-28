@@ -1,6 +1,6 @@
 # Runs on every PR into main.
 #
-#   checks - fmt, validate, tflint, checkov. Code only; no AWS access.
+#   checks - fmt, conventions, validate, tflint, checkov. Code only; no AWS access.
 #   plan   - terraform plan per root (plan: true in terraform-roots.json),
 #            posted as one PR comment per root, updated on each push.
 #
@@ -49,6 +49,15 @@ jobs:
       # Whole repo in one go, modules included. -diff shows what to fix.
       - name: terraform fmt -check
         run: terraform fmt -check -recursive -diff
+
+  conventions:
+    name: conventions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Comments, root folders and state keys
+        run: node scripts/lint.mjs
 
   validate:
     name: validate (${{ matrix.root.name }})
