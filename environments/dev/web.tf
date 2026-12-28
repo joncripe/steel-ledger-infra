@@ -1,7 +1,5 @@
-# dev web site hosting: https://dev.steelledger.app
-
 data "aws_route53_zone" "web" {
-  name         = "dev.steelledger.app" # made in bootstrap/dns.tf
+  name         = "dev.steelledger.app"
   private_zone = false
 }
 
@@ -13,7 +11,7 @@ module "web" {
   domain_names = ["dev.steelledger.app"]
 }
 
-# Resources moved from this root into the module.
+# Moved resources
 moved {
   from = aws_acm_certificate.web
   to   = module.web.aws_acm_certificate.web

@@ -9,9 +9,7 @@ resource "aws_s3_bucket" "tf_state" {
   #checkov:skip=CKV_AWS_18:No access logging. It needs a second log bucket (which checkov would flag too) for a one-person project. Revisit when more people or CI roles touch state.
   bucket = var.state_bucket_name
 
-  # This bucket holds every environment's Terraform state. Losing it
-  # loses the source of truth for what's actually deployed -- accidental
-  # destroy is the one mistake this config actively guards against.
+  # See docs/adr/0007-bootstrap-state-in-s3.md
   lifecycle {
     prevent_destroy = true
   }
@@ -31,9 +29,6 @@ resource "aws_s3_bucket_versioning" "tf_state" {
   }
 }
 
-# Versioning keeps every old copy of every state file forever. Trim the old
-# copies, but always keep the 10 most recent per file, so a rarely-changed
-# state (like bootstrap) never loses its rollback history.
 resource "aws_s3_bucket_lifecycle_configuration" "tf_state" {
   bucket = aws_s3_bucket.tf_state.id
 
@@ -41,7 +36,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "tf_state" {
     id     = "trim-old-state-versions"
     status = "Enabled"
 
-    filter {} # whole bucket
+    filter {}
 
     noncurrent_version_expiration {
       noncurrent_days           = 90
@@ -53,8 +48,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "tf_state" {
     }
   }
 
-  # Each apply's .tflock is deleted afterward, leaving a delete marker.
-  # Clean those up once nothing is left behind them.
   rule {
     id     = "clean-delete-markers"
     status = "Enabled"
@@ -66,7 +59,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "tf_state" {
     }
   }
 
-  # Versioning must be on before noncurrent-version rules mean anything.
   depends_on = [aws_s3_bucket_versioning.tf_state]
 }
 

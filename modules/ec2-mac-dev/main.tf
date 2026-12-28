@@ -54,15 +54,11 @@ resource "aws_instance" "mac_dev" {
   instance_type = var.instance_type
   ebs_optimized = true
 
-  # IMDSv2 only: metadata requests need a session token, which blocks
-  # SSRF-style tricks that read instance metadata with a plain GET.
   metadata_options {
     http_endpoint = "enabled"
     http_tokens   = "required"
   }
 
-  # tenancy=host + host_id pins this instance to the Dedicated Host --
-  # required for all EC2 Mac instances, they cannot run on shared tenancy.
   tenancy   = "host"
   host_id   = aws_ec2_host.mac_dev.id
   subnet_id = local.subnet_id

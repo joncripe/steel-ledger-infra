@@ -1,5 +1,3 @@
-# TLS certificate and DNS records for domain_names.
-
 resource "aws_acm_certificate" "web" {
   domain_name               = var.domain_names[0]
   subject_alternative_names = length(var.domain_names) > 1 ? slice(var.domain_names, 1, length(var.domain_names)) : null
@@ -10,7 +8,6 @@ resource "aws_acm_certificate" "web" {
   }
 }
 
-# Proves to ACM that we own each name.
 resource "aws_route53_record" "cert_validation" {
   for_each = {
     for o in aws_acm_certificate.web.domain_validation_options : o.domain_name => {
@@ -28,13 +25,12 @@ resource "aws_route53_record" "cert_validation" {
   allow_overwrite = true
 }
 
-# Waits until ACM has issued the cert.
 resource "aws_acm_certificate_validation" "web" {
   certificate_arn         = aws_acm_certificate.web.arn
   validation_record_fqdns = [for r in aws_route53_record.cert_validation : r.fqdn]
 
   timeouts {
-    create = "20m" # must finish within CI's one-hour login
+    create = "20m"
   }
 }
 

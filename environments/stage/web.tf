@@ -1,7 +1,5 @@
-# stage web site hosting: https://stage.steelledger.app
-
 data "aws_route53_zone" "web" {
-  name         = "stage.steelledger.app" # made in bootstrap/dns.tf
+  name         = "stage.steelledger.app"
   private_zone = false
 }
 

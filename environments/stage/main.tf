@@ -1,11 +1,7 @@
-# stage environment for The Steel Ledger (web/API stack).
-#
-# Applied from Run workflow (ADR 0009).
-#
-# The EC2 Mac lives separately in environments/dev-mac.
+# See docs/adr/0009-ci-apply-and-promotion.md
 
 terraform {
-  required_version = ">= 1.10.0" # use_lockfile needs 1.10+
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {
@@ -14,7 +10,6 @@ terraform {
     }
   }
 
-  # Key must stay under "stage/": the stage CI roles can only touch that prefix.
   backend "s3" {
     bucket       = "steel-ledger-tfstate"
     key          = "stage/terraform.tfstate"

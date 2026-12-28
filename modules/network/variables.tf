@@ -18,8 +18,6 @@ variable "availability_zones" {
     error_message = "List at least 2 AZs: an RDS subnet group needs subnets in two AZs."
   }
 
-  # Public subnets use /24 slices 0-9 and private ones 10-19, so more than
-  # 10 AZs would overlap. No region has that many.
   validation {
     condition     = length(var.availability_zones) <= 10
     error_message = "At most 10 AZs: more would make public and private subnet ranges overlap."

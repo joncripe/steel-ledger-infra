@@ -1,7 +1,5 @@
-# prod web site hosting: https://steelledger.app
-
 data "aws_route53_zone" "web" {
-  name         = "steelledger.app" # made in bootstrap/dns.tf
+  name         = "steelledger.app"
   private_zone = false
 }
 
