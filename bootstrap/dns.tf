@@ -1,31 +1,14 @@
-# DNS for steelledger.app (TSL-43, ADR 0011).
-#
-#   apex zone   - steelledger.app. Route 53 Domains created it when the
-#                 domain was bought (TSL-55); imported here, never recreated.
-#                 prod's records live in it.
-#   env subzones - dev.steelledger.app, stage.steelledger.app. Each is
-#                 its own hosted zone, delegated from the apex by an NS
-#                 record, so an env's apply role can be limited to "this one
-#                 zone" by ARN (ci-policies.tf).
-#   registration - the domain itself (auto-renew, transfer lock, privacy).
-#
-# Lives in bootstrap/ because zones are shared, long-lived foundations: an
-# env's apply role can write its own records, and no CI role can create,
-# delete or re-delegate any zone (guardrails in ci-policies.tf). Changes here
-# are applied by hand.
+# See docs/adr/0011-dns-and-static-web-hosting.md
 
 locals {
   domain = "steelledger.app"
 
-  # Envs with their own subzone. prod uses the apex zone.
   env_subzones = toset(["dev", "stage"])
 }
 
 # --- Apex zone ---------------------------------------------------------------
 
-# Adopt the zone Route 53 Domains already made. The domain's registration
-# points at this zone's 4 name servers, so recreating it would take the
-# whole domain offline until the registration was updated by hand.
+# See docs/adr/0011-dns-and-static-web-hosting.md
 import {
   to = aws_route53_zone.apex
   id = "Z02918841U3NCX8KZQ1UQ"
@@ -36,8 +19,7 @@ resource "aws_route53_zone" "apex" {
   #checkov:skip=CKV2_AWS_39:No query logging. It bills per query to CloudWatch and nothing reads it. Revisit with real users (ADR 0011).
   name = local.domain
 
-  # Keep the comment the registrar set; the provider's default ("Managed by
-  # Terraform") would show up as a change on import.
+  # See docs/gotchas.md
   comment = "HostedZone created by Route53 Registrar"
 
   lifecycle {
@@ -50,11 +32,7 @@ resource "aws_route53_zone" "apex" {
   }
 }
 
-# CAA: which certificate authorities may issue certs for this domain. Without
-# it any CA could, so a mistake or attack at one of them could produce a
-# valid cert for steelledger.app. ACM uses these four names. Subzones
-# (dev.steelledger.app, ...) have none of their own, so CAs fall back to this
-# record.
+# CAA
 resource "aws_route53_record" "apex_caa" {
   zone_id = aws_route53_zone.apex.zone_id
   name    = local.domain
@@ -85,25 +63,19 @@ resource "aws_route53_zone" "env" {
   }
 }
 
-# Delegation: tells the internet "for anything under dev.steelledger.app,
-# ask these name servers instead". Without it the subzone exists but
-# nobody can find it.
+# Delegation
 resource "aws_route53_record" "env_delegation" {
   for_each = aws_route53_zone.env
 
   zone_id = aws_route53_zone.apex.zone_id
   name    = each.value.name
   type    = "NS"
-  ttl     = 3600 # 1h: short enough to fix a mistake the same day
+  ttl     = 3600
   records = each.value.name_servers
 }
 
 # --- Registration ------------------------------------------------------------
 
-# The domain registration itself. This resource doesn't register or pay for
-# anything: it adopts the existing registration and keeps its settings
-# pinned, so a console click that turns off auto-renew shows up as drift in
-# the next bootstrap plan. Removing it from code only drops it from state.
 import {
   to = aws_route53domains_registered_domain.this
   id = "steelledger.app"
@@ -112,22 +84,14 @@ import {
 resource "aws_route53domains_registered_domain" "this" {
   domain_name = local.domain
 
-  # Losing the domain is the one mistake that can't be undone: someone
-  # else can buy it the day it lapses.
   auto_renew = true
 
-  # Registrar lock: the domain can't be moved to another registrar until
-  # this is turned off here first. Off today; this turns it on.
   transfer_lock = true
 
-  # Keep contact details out of public WHOIS.
   admin_privacy      = true
   registrant_privacy = true
   tech_privacy       = true
   billing_privacy    = true
-
-  # No name_server block: the registration keeps pointing at the apex
-  # zone's name servers, which Route 53 Domains set at purchase.
 
   lifecycle {
     prevent_destroy = true

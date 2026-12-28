@@ -1,7 +1,4 @@
-# The private bucket that holds the built web app (index.html + assets).
-#
-# Nothing public can read it: the only reader is CloudFront, through the
-# bucket policy in cdn.tf. The web repo's CI uploads the files.
+# See docs/adr/0011-dns-and-static-web-hosting.md
 
 resource "aws_s3_bucket" "web" {
   #checkov:skip=CKV_AWS_145:SSE-S3 (AES256) is enough for public site files. A KMS key would add ~$1/mo and a key policy for CloudFront to read through, and protects nothing secret.
@@ -9,12 +6,9 @@ resource "aws_s3_bucket" "web" {
   #checkov:skip=CKV_AWS_18:No S3 access logging. CloudFront is the only reader, and nothing would read these logs yet. Revisit with real users.
   #checkov:skip=CKV2_AWS_62:No event notifications. Nothing reacts to uploads.
 
-  # Must stay "<name>-web": the CI role is only allowed to create this name
-  # (bootstrap/ci-policies.tf, WebBucket).
   bucket = "${var.name}-web"
 }
 
-# Belt and braces: even a mistaken bucket policy or ACL can't make it public.
 resource "aws_s3_bucket_public_access_block" "web" {
   bucket = aws_s3_bucket.web.id
 
@@ -24,8 +18,6 @@ resource "aws_s3_bucket_public_access_block" "web" {
   restrict_public_buckets = true
 }
 
-# Turns ACLs off: the bucket owner owns every object, and only policies
-# decide access.
 resource "aws_s3_bucket_ownership_controls" "web" {
   bucket = aws_s3_bucket.web.id
 
@@ -34,7 +26,6 @@ resource "aws_s3_bucket_ownership_controls" "web" {
   }
 }
 
-# Keeps old copies of each file, so a bad upload can be rolled back.
 resource "aws_s3_bucket_versioning" "web" {
   bucket = aws_s3_bucket.web.id
 
@@ -53,12 +44,9 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
   }
 }
 
-# Versioning keeps every old upload forever unless told otherwise.
 resource "aws_s3_bucket_lifecycle_configuration" "web" {
   bucket = aws_s3_bucket.web.id
 
-  # The old-version rule only means something once versioning is on, so
-  # create it first.
   depends_on = [aws_s3_bucket_versioning.web]
 
   rule {
@@ -67,13 +55,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "web" {
 
     filter {}
 
-    # Replaced or deleted files stay recoverable for 30 days, then go.
     noncurrent_version_expiration {
       noncurrent_days = 30
     }
 
-    # Uploads that never finished (a cancelled `aws s3 sync`) are billed
-    # until cleaned up.
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
     }

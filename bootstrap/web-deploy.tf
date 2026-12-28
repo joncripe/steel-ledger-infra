@@ -1,4 +1,4 @@
-# Roles the web repo's CI uses to upload the site and clear the CDN cache.
+# See docs/adr/0011-dns-and-static-web-hosting.md
 
 locals {
   web_github_sub_repo = "joncripe@17099383/steel-ledger-web@1318911246"
@@ -27,7 +27,6 @@ data "aws_iam_policy_document" "web_deploy_trust" {
       values   = ["repo:${local.web_github_sub_repo}:environment:${each.key}"]
     }
 
-    # stage and prod deploy only from main.
     dynamic "condition" {
       for_each = each.key == "dev" ? [] : [1]
 
@@ -64,7 +63,6 @@ data "aws_iam_policy_document" "web_deploy" {
     resources = ["arn:aws:s3:::steel-ledger-${each.key}-web/*"]
   }
 
-  # Only the env's own distribution, matched by tag.
   statement {
     sid       = "ClearCache"
     actions   = ["cloudfront:CreateInvalidation"]

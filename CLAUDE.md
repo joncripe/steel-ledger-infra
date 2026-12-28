@@ -7,6 +7,8 @@ Terraform for all AWS infra behind **The Steel Ledger**: DNS for `steelledger.ap
 - Overview: [README](./README.md)
 - Project scope, plan and repo map: [`docs/scope.md`](./docs/scope.md)
 - Infra decisions: [`/docs/adr`](./docs/adr)
+- Checks, comments and folder rules: [`docs/deterministic-checks.md`](./docs/deterministic-checks.md)
+- Facts the code can't show: [`docs/gotchas.md`](./docs/gotchas.md)
 - Jira: project `TSL`. Infra tickets sit under epic `TSL-39` (Platform & CI/CD).
 
 ## Stack
@@ -17,15 +19,13 @@ Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no Dynam
 
 ## Conventions
 - `terraform plan` before every `apply`, no exceptions, even solo
-- New infra decision? Add an ADR to `/docs/adr`
-- New root folder? Add it to `.github/terraform-roots.json`; its state key must sit under `<env>/` (ADR 0008)
+- Branches, commits and ADRs: [CONTRIBUTING.md](./CONTRIBUTING.md)
 - New resource type in an env? Add its write permissions to `bootstrap/ci-policies.tf` first (hand-applied)
 - Public repo: CI never prints full plans, state or tfvars, only summaries
 - Site files aren't in Terraform: `steel-ledger-web`'s CI uploads them (ADR 0011)
 - Apply roles' write permissions are managed policies, because inline ones hit IAM's 10,240-byte per-role cap
-- Pin GitHub Actions to a full commit SHA, with the version in a comment. Exception: our own shared workflows are called from `main`
 
 ## CI (ADR 0008, 0009)
-- PR: fmt, validate, tflint, checkov (inline `#checkov:skip` with a reason), plus a summary-only plan comment per root
+- PR: fmt, validate, tflint, conventions (`node scripts/lint.mjs`), checkov (inline `#checkov:skip` with a reason), plus a summary-only plan comment per root
 - Merge to main: auto-applies `dev`. `stage`/`prod`: Actions → Terraform apply → Run workflow
 - Roles: `steel-ledger-<env>-plan` (PRs, main) and `-apply` (only inside that GitHub Environment; stage and prod also require `main`). Bootstrap has plan only

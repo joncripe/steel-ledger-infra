@@ -1,0 +1,26 @@
+# Gotchas
+
+Facts the Terraform code can't show. The code points here where one applies.
+
+## bootstrap/
+
+- **Budget email:** create the parameter by hand before the first plan. Use `String`, because CI's `ReadOnlyAccess` can't decrypt a `SecureString`. AWS then emails that address to confirm it.
+
+  ```
+  aws ssm put-parameter --name /steel-ledger/budget-alert-email --type String --value "<your email>"
+  ```
+
+- **Apex zone comment:** it matches what the registrar set. The provider's default would show up as a change.
+- **OIDC contexts:** a job that sets `environment:` gets an `environment:<name>` subject, so it can't use a plan role.
+- **OIDC thumbprint:** left out on purpose. AWS checks GitHub's certificates against its own list, and the provider has allowed this since 5.81.
+- **`rds:CreateDBSnapshot`:** missing because dev skips the final snapshot. Add it when stage or prod joins `infra_envs`.
+- **`AWSServiceRoleForRDS`:** AWS creates this role with the account's first RDS instance, using the caller's permissions.
+- **CloudFront region:** CloudFront is global, but IAM sees its calls as `us-east-1`, so the region condition holds.
+- **Environment tag Denies:** untagged resources don't match, so they aren't blocked.
+
+## modules/
+
+- **Availability zones:** the caller lists them. A lookup can change when AWS adds or retires a zone, which would move subnets. Subnets are keyed by zone name so their addresses stay stable.
+- **`rds.force_ssl`:** `apply_method` matches what AWS stores. Without it, every plan shows a change that does nothing.
+- **Major Postgres upgrades:** these need a new parameter group, built before the old one is deleted. Changing `engine_version` is the deliberate step. Without `allow_major_version_upgrade`, the apply stops halfway.
+- **HSTS `preload`:** Checkov (CKV_AWS_259) expects it. It changes nothing for visitors, because all of `.app` is already preloaded.

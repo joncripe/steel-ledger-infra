@@ -1,14 +1,9 @@
-# CloudFront: the only way in to the private bucket (bucket.tf). Visitors hit
-# CloudFront over HTTPS, and CloudFront fetches files from S3 on their behalf.
+# See docs/adr/0011-dns-and-static-web-hosting.md
 
-# AWS's own caching rules for static files (long cache, compressed). The web
-# deploy's Cache-Control headers can shorten it.
 data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
-# CloudFront's identity for talking to S3. Every request it sends is signed,
-# so the bucket can say "only this distribution may read".
 resource "aws_cloudfront_origin_access_control" "web" {
   name                              = "${var.name}-web"
   description                       = "CloudFront signs its requests to ${var.name}-web"
@@ -17,39 +12,32 @@ resource "aws_cloudfront_origin_access_control" "web" {
   signing_protocol                  = "sigv4"
 }
 
-# Security headers added to every response.
+# Security headers
 resource "aws_cloudfront_response_headers_policy" "security" {
   name    = "${var.name}-web-security"
   comment = "Security headers for ${var.name}-web"
 
   security_headers_config {
-    # Browsers only load things from where this says (see variables.tf).
     content_security_policy {
       content_security_policy = var.content_security_policy
       override                = true
     }
 
-    # Stops browsers guessing a file's type (a script disguised as an image).
     content_type_options {
       override = true
     }
 
-    # Stops other sites from putting this one in a frame (clickjacking).
     frame_options {
       frame_option = "DENY"
       override     = true
     }
 
-    # Sends other sites only the origin, not the full URL, when users click out.
     referrer_policy {
       referrer_policy = "strict-origin-when-cross-origin"
       override        = true
     }
 
-    # Tells browsers to use HTTPS only, for a year. "preload" marks the site
-    # as fit for browsers' built-in HTTPS-only list. The whole .app TLD is
-    # already on it, so this changes nothing for visitors, but checkov
-    # (CKV_AWS_259) expects it.
+    # See docs/gotchas.md
     strict_transport_security {
       access_control_max_age_sec = 31536000
       include_subdomains         = true
@@ -59,11 +47,10 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   }
 }
 
-# Redirects any extra hostnames to the main one.
+# Hostname redirect
 resource "aws_cloudfront_function" "redirect" {
   count = length(var.domain_names) > 1 ? 1 : 0
 
-  # CI can only manage this name prefix (bootstrap/ci-policies.tf).
   name    = "${var.name}-web-redirect"
   comment = "Redirects other hostnames to ${var.domain_names[0]}"
   runtime = "cloudfront-js-2.0"
@@ -111,10 +98,7 @@ resource "aws_cloudfront_distribution" "web" {
     }
   }
 
-  # Single-page app routing: /settings isn't a file, so S3 says "not found".
-  # Hand back index.html instead and let the app's router show the page. S3
-  # answers 403 (not 404) for a missing file when the caller can't list the
-  # bucket, so both are covered.
+  # See docs/adr/0011-dns-and-static-web-hosting.md
   custom_error_response {
     error_code            = 403
     response_code         = 200
@@ -136,15 +120,12 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate_validation.web.certificate_arn # waits for issuance
+    acm_certificate_arn      = aws_acm_certificate_validation.web.certificate_arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
-# Lets CloudFront read files, and nobody else. The condition pins it to this
-# one distribution, so another CloudFront distribution in any account is
-# refused even though it signs as the same service.
 data "aws_iam_policy_document" "web_bucket" {
   statement {
     sid       = "CloudFrontReadOnly"
@@ -168,6 +149,5 @@ resource "aws_s3_bucket_policy" "web" {
   bucket = aws_s3_bucket.web.id
   policy = data.aws_iam_policy_document.web_bucket.json
 
-  # Two calls on one bucket at once can clash, so wait for the block.
   depends_on = [aws_s3_bucket_public_access_block.web]
 }
