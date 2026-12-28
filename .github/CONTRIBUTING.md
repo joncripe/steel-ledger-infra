@@ -10,7 +10,7 @@ One squashed commit per ticket: `TSL-123 Past-tense summary` (e.g. `TSL-8 Added 
 - Fill out the PR template.
 - `main` is protected. fmt, conventions, validate, tflint, Checkov and plan must pass before merge.
 - Read the plan comment for every root before merging. dev applies on merge.
-- New infra decision? Add an ADR to [`docs/adr`](docs/adr), don't only describe it in a PR.
+- New infra decision? Add an ADR to [`docs/adr`](../docs/adr), don't only describe it in a PR.
 - New root folder? Add it to `.github/terraform-roots.json`. Its state key must sit under `<env>/` (ADR 0008).
 - New resource type in an environment? Add its write permissions to `bootstrap/ci-policies.tf` first, and apply bootstrap by hand.
 - Public repo: never print full plans, state or tfvars in CI output, only summaries.
