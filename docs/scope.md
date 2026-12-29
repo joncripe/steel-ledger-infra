@@ -33,7 +33,7 @@ The repos depend on each other only through these. Each repo's docs cover its ow
 | Web and iOS apps on the API | REST over HTTPS, at the [hostnames in ADR 0011](adr/0011-dns-and-static-web-hosting.md). Planned: an OpenAPI file in the API repo |
 | Web app on infra | Built files go to the env's bucket through its deploy role. The site is served with the [security headers in ADR 0011](adr/0011-dns-and-static-web-hosting.md) |
 | API on infra (planned) | One container image, promoted by tag ([ADR 0006](adr/0006-shared-ecr-registry.md)), with settings passed as environment variables |
-| Every app repo on infra | The shared [Claude review workflow](../.github/workflows/claude-review.yml) |
+| Every app repo on infra | The shared [Claude review workflow](../.github/workflows/claude-review.yml), called by major version, such as `@v1` ([ADR 0013](adr/0013-shared-workflow-releases.md)) |
 
 ## Where decisions live
 

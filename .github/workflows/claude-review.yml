@@ -1,8 +1,7 @@
 # Claude reviews each PR once, when it opens or leaves draft.
 # Pushes don't trigger another review. Close and reopen the PR to get one.
 #
-# Runs on this repo's PRs, and the api, ios and web repos call it from main,
-# so a merged change here applies to all of them.
+# See docs/adr/0013-shared-workflow-releases.md
 name: Claude review
 
 on:

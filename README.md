@@ -71,7 +71,7 @@ PR checks: `fmt` · `conventions` · `validate` · `tflint` · `Checkov` · `pla
 | [`bootstrap/`](bootstrap/) | State bucket, OIDC, CI roles and their guardrails, ECR, budget alert. Applied by hand. |
 | [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
 | [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
-| [`.github/`](.github/) | PR, apply and nightly health workflows |
+| [`.github/`](.github/) | PR, apply, nightly health, Claude review and release workflows |
 
 ## Decisions
 
@@ -79,7 +79,7 @@ PR checks: `fmt` · `conventions` · `validate` · `tflint` · `Checkov` · `pla
 |---|---|
 | Cloud | [AWS over Azure](docs/adr/0002-aws-vs-azure.md) · [EC2 Mac](docs/adr/0003-mac-access-ec2.md) |
 | State | [S3 state locking](docs/adr/0004-s3-native-state-locking.md) · [Bootstrap state](docs/adr/0007-bootstrap-state-in-s3.md) |
-| CI and access | [GitHub OIDC](docs/adr/0005-github-oidc-for-ci.md) · [Plan/apply roles](docs/adr/0008-ci-plan-apply-role-split.md) · [Promotion](docs/adr/0009-ci-apply-and-promotion.md) |
+| CI and access | [GitHub OIDC](docs/adr/0005-github-oidc-for-ci.md) · [Plan/apply roles](docs/adr/0008-ci-plan-apply-role-split.md) · [Promotion](docs/adr/0009-ci-apply-and-promotion.md) · [Workflow releases](docs/adr/0013-shared-workflow-releases.md) |
 | Network and data | [VPC without NAT](docs/adr/0010-vpc-no-nat-and-rds.md) |
 | Web | [DNS and static hosting](docs/adr/0011-dns-and-static-web-hosting.md) |
 | Monitoring | [Alerting (proposed)](docs/adr/0012-alerting-cloudwatch-email.md) |

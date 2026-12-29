@@ -1,0 +1,50 @@
+# See docs/adr/0013-shared-workflow-releases.md
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Publish the version and move the major tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          latest=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest).tagName')
+          if [ -n "$latest" ] && [ -z "$(git rev-list "$latest..HEAD")" ]; then
+            echo "::error::This commit has nothing new since $latest."
+            exit 1
+          fi
+
+          version=${latest:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${version#v}"
+          case "$BUMP" in
+            major) version=v$((major + 1)).0.0 ;;
+            minor) version=v$major.$((minor + 1)).0 ;;
+            patch) version=v$major.$minor.$((patch + 1)) ;;
+          esac
+
+          git push --force origin "HEAD:refs/tags/$version"
+          gh release create "$version" --generate-notes ${latest:+--notes-start-tag "$latest"}
+          git push --force origin "HEAD:refs/tags/${version%%.*}"
