@@ -1,8 +1,10 @@
 # steel-ledger-infra
 
-[![Terraform PR](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-pr.yml/badge.svg)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-pr.yml)
-[![Terraform apply](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml)
-[![Infra health](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml/badge.svg?branch=main)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml)
+<img src=".github/crest.svg" alt="The Steel Ledger crest" align="right" width="110">
+
+[![Terraform PR](https://img.shields.io/github/actions/workflow/status/joncripe/steel-ledger-infra/terraform-pr.yml?label=Terraform%20PR&labelColor=434f5e)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-pr.yml)
+[![Terraform apply](https://img.shields.io/github/actions/workflow/status/joncripe/steel-ledger-infra/terraform-apply.yml?branch=main&label=Terraform%20apply&labelColor=434f5e)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/terraform-apply.yml)
+[![Infra health](https://img.shields.io/github/actions/workflow/status/joncripe/steel-ledger-infra/infra-health.yml?branch=main&label=Infra%20health&labelColor=434f5e)](https://github.com/joncripe/steel-ledger-infra/actions/workflows/infra-health.yml)
 
 The Steel Ledger is a portal for an armored combat team. This repo is the armory behind it: the AWS infrastructure for the web app and API, plus a rentable Mac for iOS work, written in Terraform.
 
@@ -18,8 +20,9 @@ Held together by thoughts, prayers, and point ties.
 
 ```mermaid
 graph LR
-    Users[Web + iOS apps] -.->|DNS lookup| R53[Route 53]
-    Users --> CF[CloudFront + S3<br/>web client]
+    Web[Web app] -.->|DNS lookup| R53[Route 53]
+    App[iOS app] -.->|DNS lookup| R53
+    Web --> CF[CloudFront + S3<br/>web client]
     subgraph VPC
         subgraph pub[Public subnets]
             ALB[Load balancer] --> API[Vapor API<br/>ECS Fargate]
@@ -28,11 +31,29 @@ graph LR
             DB[(Postgres<br/>RDS)]
         end
     end
-    Users --> ALB
+    Web --> ALB
+    App --> ALB
     API --> DB
-    API --> SM[Secrets Manager]
-    API --> Google[Google sign-in]
-    ECR[ECR] --> API
+    API ---> SM[Secrets Manager]
+    API ---> ECR[ECR]
+    API ---> Google[Google sign-in]
+
+    classDef web fill:#3178c6,stroke:#c9a24b,stroke-width:2px,color:#fff
+    classDef ios fill:#f05138,stroke:#c9a24b,stroke-width:2px,color:#2b1d0e
+    classDef api fill:#238636,stroke:#c9a24b,stroke-width:2px,color:#fff
+    classDef infra fill:#844fba,stroke:#c9a24b,stroke-width:2px,color:#fff
+    classDef data fill:#d4a72c,stroke:#7a5a1e,stroke-width:2px,color:#2b1d0e
+    classDef other fill:#f1e3c0,stroke:#8a6a35,stroke-width:2px,color:#2b1d0e
+    class Web web
+    class App ios
+    class API api
+    class R53,CF,ALB infra
+    class DB,SM,ECR data
+    class Google other
+    style VPC fill:#a67c3326,stroke:#a67c33,stroke-width:3px
+    style pub fill:#a67c3326,stroke:#a67c33,stroke-dasharray:6 4
+    style priv fill:#a67c3326,stroke:#a67c33,stroke-dasharray:6 4
+    linkStyle default stroke:#a67c33,stroke-width:2px
 ```
 
 Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. API hosting is next.
