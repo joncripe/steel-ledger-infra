@@ -54,8 +54,13 @@ jobs:
             Check each problem against the code before you report it.
 
             Post each problem as an inline comment with confirmed: true, five at most.
-            Then post one `gh pr comment` with a one or two sentence verdict, even if
-            you found nothing. Pass its text as a single-quoted --body.
+            Then post one `gh pr comment`, even if you found nothing. Its first line is
+            the verdict, exactly one of these, with the real number of problems:
+            `### 🏰 Claude review · ✅ Open the gate!` if you found none
+            `### 🏰 Claude review · ⚠️ Open the gate a little! 2 problems` if all can wait
+            `### 🏰 Claude review · ⛔ Close the gate! 3 problems` if any must be fixed first
+            Add a blank line, then one or two plain sentences on what you found.
+            Pass its text as a single-quoted --body.
 
             This repo is public. Never quote secrets or account details in a comment.
           claude_args: |
