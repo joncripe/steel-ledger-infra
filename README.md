@@ -15,6 +15,7 @@ Held together by thoughts, prayers, and point ties.
 - [What the project is and how the repos fit together](docs/scope.md)
 - [Architecture diagram](#the-plan)
 - [Decisions](docs/adr/)
+- [Metrics](https://joncripe.github.io/steel-ledger-infra/)
 
 ## The plan
 
