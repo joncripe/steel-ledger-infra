@@ -22,7 +22,7 @@ Comments go stale, nothing tests them, and agents treat them as fact. In code, t
 
 How code works belongs in names, types and tests. Why it works that way belongs in an ADR. Checkov skips keep their reasons.
 
-The linters check a comment's shape, not its meaning, so a short "how" comment can still get through. Workflow files aren't covered.
+The linters check a comment's shape, not its meaning, so a short "how" comment can still get through. In workflow files, a Claude Code hook in each repo (`.claude/hooks/check-comments.mjs`) sends new comments that break the rule back to the agent.
 
 ## Features
 
