@@ -9,6 +9,7 @@ The api, ios and web repos call this repo's Claude review workflow. They called 
 ## Decision
 - **Callers use a major version**, such as `@v1`, instead of `main`. A change to a shared workflow reaches the other repos only when someone runs the Release workflow. This repo's own PRs run the copy in the repo, so a change can be tried here first.
 - **`@v1`, not a SHA.** Other people's actions stay pinned to a SHA, because their owners can move their tags. We control who can move ours, and a fix reaches every repo without a PR in each.
+- **Chickadee is pinned to a SHA here**, while the api, ios and web repos call it as `@v1`. AWS trusts jobs in this repo with the Terraform plan and apply roles (ADR 0008), so a moved tag must not change what runs here.
 - **Versions cover the shared workflows**, including any added later. They don't cover the Terraform, which still ships on merge and by promotion (ADR 0009).
 - **Published versions are immutable releases**, so a tag like `v1.0.0` can't be moved and its number can't be used again. `v1` is a plain tag with no release of its own, because a release would lock it.
 - **Only the admin and deploy keys can create, move or delete `v*` tags**, through a tag ruleset. The Release workflow pushes them with a write deploy key held in the `release` environment, which only allows `main`. It doesn't use `GITHUB_TOKEN` for this, because letting that past the ruleset would let every workflow here move the tags.
