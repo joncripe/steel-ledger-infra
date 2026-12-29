@@ -5,7 +5,7 @@ Terraform for all AWS infra behind **The Steel Ledger**: DNS for `steelledger.ap
 
 ## Where the "why" lives
 - Overview: [README](./README.md)
-- Project scope, plan and repo map: [`docs/scope.md`](./docs/scope.md)
+- Project scope, plan, repo map and contracts: [`docs/scope.md`](./docs/scope.md)
 - Infra decisions: [`/docs/adr`](./docs/adr)
 - Checks, comments and folder rules: [`docs/deterministic-checks.md`](./docs/deterministic-checks.md)
 - Facts the code can't show: [`docs/gotchas.md`](./docs/gotchas.md)
@@ -15,11 +15,12 @@ Terraform for all AWS infra behind **The Steel Ledger**: DNS for `steelledger.ap
 Terraform, AWS. State: S3 backend with native locking (`use_lockfile`), no DynamoDB table. Reusable modules in `modules/` (`network`, `database`, `static-site`, `ec2-mac-dev`), called from the env roots with that env's settings as committed values (CI never sees tfvars).
 
 ## Used by
-`steel-ledger-web` deploys to the hosting provisioned here, and `steel-ledger-api` will run on it. All three app repos call the shared Claude review workflow.
+The app repos, only through the [contracts](./docs/scope.md#contracts).
 
 ## Conventions
 - `terraform plan` before every `apply`, no exceptions, even solo
 - Checks, branches, commits and ADRs: [CONTRIBUTING.md](./.github/CONTRIBUTING.md)
+- Docs here cover this repo only. For another repo, link to the [contract](./docs/scope.md#contracts) instead of describing its stack
 - New resource type in an env? Add its write permissions to `bootstrap/ci-policies.tf` first (hand-applied)
 - CI can only create networks and databases in the envs listed in `infra_envs` (`bootstrap/ci-policies.tf`), currently just `dev`
 - Public repo: CI never prints full plans, state or tfvars, only summaries

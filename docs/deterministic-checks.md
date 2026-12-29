@@ -15,7 +15,7 @@ When an agent gets something wrong, fix the cause with a check, not another line
 
 ## Comments
 
-Comments go stale, nothing tests them, and agents treat them as fact. In TypeScript, Swift and Terraform they only say where something is:
+Comments go stale, nothing tests them, and agents treat them as fact. In code, they only say where something is:
 
 - a label of up to five words: `// Sign-in form`
 - a pointer to a file or an https URL: `// See docs/adr/0001-web-stack.md`
@@ -28,7 +28,7 @@ The linters check a comment's shape, not its meaning, so a short "how" comment c
 
 Each feature keeps its code, styles and tests in one folder. Features don't import each other, and shared code moves up a level. A change then touches one folder, and an agent has less to read.
 
-The web linter enforces this. Swift has no import between folders to check, so there it's a convention.
+A linter enforces this where the language allows it. Elsewhere it's a convention.
 
 ## Agent docs
 
@@ -37,5 +37,4 @@ The web linter enforces this. Swift has no import between folders to check, so t
 ## Trade-offs
 
 - Each check is code to maintain.
-- Oxlint's plugin support is in alpha, so an upgrade may break the web rules.
 - Losing a useful comment is possible. Facts the Terraform code can't show are in [gotchas.md](gotchas.md).

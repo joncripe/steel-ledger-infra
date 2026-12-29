@@ -25,7 +25,7 @@ graph LR
     Web --> CF[CloudFront + S3<br/>web client]
     subgraph VPC
         subgraph pub[Public subnets]
-            ALB[Load balancer] --> API[Vapor API<br/>ECS Fargate]
+            ALB[Load balancer] --> API[API<br/>ECS Fargate]
         end
         subgraph priv[Private subnets]
             DB[(Postgres<br/>RDS)]
