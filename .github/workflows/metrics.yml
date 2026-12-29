@@ -1,0 +1,27 @@
+name: Metrics
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      start-new-history:
+        description: Start new history (erases the saved one)
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  metrics:
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    uses: mostlybirds/chickadee/.github/workflows/publish-with-logs.yml@5e7c8befc8f09ed55eabf9d5a84721d8b9c048f9 # v1.0.0
+    with:
+      sections: |
+        build-health
+        claude-code-cost workflow=claude-review.yml
+      start-new-history: ${{ inputs.start-new-history || false }}
