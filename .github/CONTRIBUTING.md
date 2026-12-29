@@ -4,7 +4,7 @@
 One branch per Jira ticket, named after the key (e.g. `TSL-43`). Small changes with no ticket use `type/short-description`, e.g. `fix/security-group-rule`, `docs/readme`.
 
 ## Commits
-Past-tense title, no body. Work on a ticket starts with its key: `TSL-123 Past-tense summary`. Split a PR into one commit per logical change.
+Ticket work is one commit with the key and a brief title: `TSL-123 Brief title`. Anything else gets a past-tense title and one commit per logical change. No body on either.
 
 ## Pull requests
 - Before pushing, run `terraform fmt -recursive` and `node scripts/lint.mjs`. CI runs these and the rest.
