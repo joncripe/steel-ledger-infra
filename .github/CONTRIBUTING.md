@@ -16,5 +16,30 @@ Ticket work is one commit with the key and a brief title: `TSL-123 Brief title`.
 - New resource type in an environment? Add its write permissions to `bootstrap/ci-policies.tf` first, and apply bootstrap by hand.
 - Public repo: never print full plans, state or tfvars in CI output, only summaries.
 
+## Releasing shared workflows
+
+The app repos call the shared workflows as `@v1`, a tag that moves to each new `v1.x.y` release ([ADR 0013](../docs/adr/0013-shared-workflow-releases.md)). To release what's on `main`, use Actions > Release > Run workflow and pick:
+
+- **Patch:** a fix.
+- **Minor:** new behavior that callers get without changing anything.
+- **Major:** callers have to edit their own files. It creates a new tag, such as `v2`, and leaves `v1` alone.
+
+If a run fails, re-run it. If its version is already on the Releases page, point `v1` at that version with the commands below instead.
+
+### Rolling back
+
+As the admin, point `v1` at the last good version, here `v1.0.0`:
+
+```
+git fetch --force origin tag v1.0.0
+git push --force origin v1.0.0:refs/tags/v1
+```
+
+The next release moves `v1` forward again, so fix `main` first.
+
+### Replacing the deploy key
+
+The Release workflow pushes tags with a write deploy key, stored only as `RELEASE_DEPLOY_KEY` in the `release` environment. If it's lost, add a new one and update the secret. If it leaked, delete it from Settings > Deploy keys first, then replace the `ANTHROPIC_API_KEY` too.
+
 ## Review
 Solo for now: self-review before merge. [CODEOWNERS](CODEOWNERS) requests review automatically once a second contributor joins.
