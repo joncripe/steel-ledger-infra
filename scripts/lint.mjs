@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 const label =
   /^(?!TODO|FIXME|HACK|XXX|NOTE)[A-Z][\w'&/.-]*(?: [\w'&/.-]+){0,4}(?<!\.)$/;
 const rootsFile = ".github/terraform-roots.json";
+const setupFile = ".github/actions/terraform-setup/action.yml";
 const errors = [];
 
 // Error output
@@ -60,6 +61,28 @@ function checkRoot(file, source, roots) {
   }
 }
 
+// Local Terraform version
+function checkTerraform() {
+  const expected = /terraform-version:[^]*?default: "([^"]+)"/.exec(
+    readFileSync(setupFile, "utf8"),
+  )[1];
+  let installed = "missing";
+  try {
+    const output = execFileSync("terraform", ["version", "-json"], {
+      encoding: "utf8",
+    });
+    installed = JSON.parse(output).terraform_version;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (installed === expected) return;
+  report(
+    setupFile,
+    1,
+    `CI uses Terraform ${expected}, but yours is ${installed}. Install ${expected}, or change the version here to upgrade CI.`,
+  );
+}
+
 const { roots } = JSON.parse(readFileSync(rootsFile, "utf8"));
 const files = execFileSync(
   "git",
@@ -74,6 +97,8 @@ for (const file of files) {
   checkComments(file, source);
   checkRoot(file, source, roots);
 }
+
+if (!process.env.GITHUB_ACTIONS) checkTerraform();
 
 // Missing root folders
 for (const { dir } of roots) {

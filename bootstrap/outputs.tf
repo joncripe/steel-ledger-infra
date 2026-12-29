@@ -3,7 +3,7 @@ output "state_bucket_name" {
 }
 
 output "api_ecr_repository_url" {
-  description = "Push/pull URL for the Vapor API image."
+  description = "Push/pull URL for the API image."
   value       = aws_ecr_repository.api.repository_url
 }
 
