@@ -4,6 +4,7 @@ Facts the Terraform code can't show. The code points here where one applies.
 
 ## bootstrap/
 
+- **`apigateway:TagResource`:** AWS's permission reference doesn't list it, but creating a VPC link or stage with tags fails without it.
 - **Budget email:** create the parameter by hand before the first plan. Use `String`, because CI's `ReadOnlyAccess` can't decrypt a `SecureString`. AWS then emails that address to confirm it.
 
   ```
