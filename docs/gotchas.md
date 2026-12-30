@@ -15,6 +15,8 @@ Facts the Terraform code can't show. The code points here where one applies.
 - **OIDC thumbprint:** left out on purpose. AWS checks GitHub's certificates against its own list, and the provider has allowed this since 5.81.
 - **`rds:CreateDBSnapshot`:** missing because dev skips the final snapshot. Add it when stage or prod joins `infra_envs`.
 - **`AWSServiceRoleForRDS`:** AWS creates this role with the account's first RDS instance, using the caller's permissions.
+- **Service-linked roles for ECS and API Gateway:** an account can only have one of each, so creating them fails if AWS or someone else already did. Import them if so.
+- **API role and namespace edits:** CI can't change the API roles' trust policy or description, or the Cloud Map namespace's description. Apply those by hand.
 - **CloudFront region:** CloudFront is global, but IAM sees its calls as `us-east-1`, so the region condition holds.
 - **Environment tag Denies:** untagged resources don't match, so they aren't blocked.
 
