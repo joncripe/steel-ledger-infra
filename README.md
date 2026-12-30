@@ -10,7 +10,7 @@ The Steel Ledger is a portal for an armored combat team. This repo is the armory
 
 Held together by thoughts, prayers, and point ties.
 
-**Stack:** Terraform · AWS (VPC, RDS Postgres, S3, CloudFront, Route 53, ACM, Secrets Manager, ECR, IAM; next up: ECS Fargate) · GitHub Actions with OIDC · tflint · Checkov
+**Stack:** Terraform · AWS (VPC, RDS Postgres, S3, CloudFront, Route 53, ACM, Secrets Manager, ECR, ECS Fargate, API Gateway, IAM) · GitHub Actions with OIDC · tflint · Checkov
 
 - [What the project is and how the repos fit together](docs/scope.md)
 - [Architecture diagram](#the-plan)
@@ -24,16 +24,17 @@ graph LR
     Web[Web app] -.->|DNS lookup| R53[Route 53]
     App[iOS app] -.->|DNS lookup| R53
     Web --> CF[CloudFront + S3<br/>web client]
+    GW[API Gateway] -->|VPC link| API
     subgraph VPC
         subgraph pub[Public subnets]
-            ALB[Load balancer] --> API[API<br/>ECS Fargate]
+            API[API<br/>ECS Fargate]
         end
         subgraph priv[Private subnets]
             DB[(Postgres<br/>RDS)]
         end
     end
-    Web --> ALB
-    App --> ALB
+    Web --> GW
+    App --> GW
     API --> DB
     API ---> SM[Secrets Manager]
     API ---> ECR[ECR]
@@ -48,7 +49,7 @@ graph LR
     class Web web
     class App ios
     class API api
-    class R53,CF,ALB infra
+    class R53,CF,GW infra
     class DB,SM,ECR data
     class Google other
     style VPC fill:#a67c3326,stroke:#a67c33,stroke-width:3px
@@ -57,7 +58,7 @@ graph LR
     linkStyle default stroke:#a67c33,stroke-width:2px
 ```
 
-Built so far: web hosting in every env, plus the VPC, RDS, Secrets Manager and ECR in dev. API hosting is next.
+Built so far: web hosting in every env, plus the VPC, database and API hosting in dev.
 
 ## How changes ship
 
@@ -71,7 +72,7 @@ PR checks: `fmt` · `conventions` · `validate` · `tflint` · `Checkov` · `pla
 |---|---|
 | [`bootstrap/`](bootstrap/) | State bucket, OIDC, CI roles and their guardrails, ECR, budget alert. Applied by hand. |
 | [`environments/`](environments/) | One root per env: `dev`, `stage`, `prod`, `dev-mac`. Stage and prod only have the web site for now. |
-| [`modules/`](modules/) | `network`, `database`, `static-site`, `ec2-mac-dev` |
+| [`modules/`](modules/) | `network`, `database`, `api-service`, `static-site`, `ec2-mac-dev` |
 | [`.github/`](.github/) | PR, apply, nightly health, Claude review and release workflows |
 
 ## Decisions
@@ -84,7 +85,7 @@ PR checks: `fmt` · `conventions` · `validate` · `tflint` · `Checkov` · `pla
 | Network and data | [VPC without NAT](docs/adr/0010-vpc-no-nat-and-rds.md) |
 | Web | [DNS and static hosting](docs/adr/0011-dns-and-static-web-hosting.md) |
 | Monitoring | [Alerting (proposed)](docs/adr/0012-alerting-cloudwatch-email.md) |
-| Compute | [App Runner (superseded)](docs/adr/0001-app-runner-vs-fargate.md) · [Shared ECR](docs/adr/0006-shared-ecr-registry.md) |
+| Compute | [API on Fargate](docs/adr/0014-api-hosting.md) · [App Runner (superseded)](docs/adr/0001-app-runner-vs-fargate.md) · [Shared ECR](docs/adr/0006-shared-ecr-registry.md) |
 
 ## Rent-a-Mac
 
