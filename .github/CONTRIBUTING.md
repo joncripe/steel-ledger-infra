@@ -7,8 +7,9 @@ One branch per Jira ticket, named after the key (e.g. `TSL-43`). Small changes w
 Ticket work is one commit with the key and a brief title: `TSL-123 Brief title`. Anything else gets a past-tense title and one commit per logical change. No body on either.
 
 ## Pull requests
-- Before pushing, run `terraform fmt -recursive` and `node scripts/lint.mjs`. CI runs these and the rest.
+- Before pushing, run `terraform fmt -recursive`, `node scripts/lint.mjs` and `npx github:mostlybirds/pebble comments`. CI runs these and the rest.
 - Fill out the PR template.
+- Claude reviews a PR once, when it opens or leaves draft. Close and reopen it to get another review.
 - `main` is protected. fmt, conventions, validate, tflint, Checkov and plan must pass before merge.
 - Read the plan comment for every root before merging. dev applies on merge.
 - New infra decision? Add an ADR to [`docs/adr`](../docs/adr), don't only describe it in a PR.

@@ -22,7 +22,9 @@ Comments go stale, nothing tests them, and agents treat them as fact. In code, t
 
 How code works belongs in names, types and tests. Why it works that way belongs in an ADR. Checkov skips keep their reasons.
 
-The linters check a comment's shape, not its meaning, so a short "how" comment can still get through. In workflow files, a Claude Code hook in each repo (`.claude/hooks/check-comments.mjs`) sends new comments that break the rule back to the agent.
+In this repo, [Pebble's comment check](https://github.com/mostlybirds/pebble/blob/main/docs/comments.md) covers Terraform and YAML. App repos that don't use it yet have a linter for their code and a Claude Code hook for workflow files.
+
+These check a comment's shape, not its meaning, so a short "how" comment can still get through.
 
 ## Features
 
@@ -37,4 +39,4 @@ A linter enforces this where the language allows it. Elsewhere it's a convention
 ## Trade-offs
 
 - Each check is code to maintain.
-- Losing a useful comment is possible. Facts the Terraform code can't show are in [gotchas.md](gotchas.md).
+- Losing a useful comment is possible. Facts the code can't show are in [gotchas.md](gotchas.md).
