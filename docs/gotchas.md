@@ -33,12 +33,6 @@ Facts the code can't show. The code points here where one applies.
 
 ## .github/
 
-- **Run workflow and schedules:** GitHub ignores both until the file is on `main`. That's why Infra health also runs on PRs that change it.
-- **Environment names:** the Run workflow list and the run's title in `terraform-apply.yml` repeat what's in `terraform-roots.json`. Change them together.
-- **`-lock=false` in PR plans:** the plan role can't write the lock file, and a read-only plan doesn't need it.
-- **`-detailed-exitcode`:** 0 means no changes, 2 means changes and 1 means an error.
-- **Plan before apply:** the apply job makes its own plan. `main` may have moved since the PR's.
-- **Waiting applies:** GitHub keeps only the newest one per environment. That's fine, because it applies the latest `main`.
-- **Claude review and `id-token: write`:** left out on purpose. A PR job that has it can ask for AWS credentials.
-- **Claude review on fork and Dependabot PRs:** skipped, because they don't get the API key.
-- **Dependabot folders:** `/` only covers `.github/workflows`, so the shared action is listed too.
+- **Schedules and Run workflow:** GitHub ignores both until the file is on `main`, so Infra health also runs on PRs that change it.
+- **Claude review has no `id-token: write`:** a PR job that has it can ask for AWS credentials.
+- **Dependabot:** `/` only covers `.github/workflows`, so the shared action is listed too.
