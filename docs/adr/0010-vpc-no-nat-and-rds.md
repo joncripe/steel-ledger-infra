@@ -31,7 +31,7 @@ Either would cost several times more than the database itself (about $14/mo).
 - Logging keeps credentials and user data out: slow queries (over 1s) are logged without their bound values (`log_parameter_max_length = 0`), and there's no statement logging (`log_statement`), because even `ddl` writes `CREATE ROLE ... PASSWORD` in plain text. Each log export (`postgresql`, `upgrade`) gets a Terraform-managed log group with 7-day retention.
 - Safe defaults in the module (deletion protection on, final snapshot, 7-day backups). dev overrides them to be disposable: db.t4g.micro, single-AZ, 20 GB, 1-day backups, no deletion protection, no final snapshot. That comes to about $14/mo, always on.
 
-**Cost guard**: an AWS Budgets alert in `bootstrap/` for the whole account ($25/mo by default). It emails at 80% actual, 100% forecast and 100% actual. The email address is read from SSM Parameter Store, so it stays out of the public repo.
+**Cost guard**: an AWS Budgets alert in `bootstrap/` for the whole account ($35/mo by default). It emails at 80% actual, 100% forecast and 100% actual. The email address is read from SSM Parameter Store, so it stays out of the public repo.
 
 **Permissions**: `dev-apply` gets EC2 networking, RDS, RDS log group and RDS-managed-secret write permissions (`bootstrap/ci-policies.tf`). It's limited to us-east-1, with Deny guardrails that stop it from touching or creating anything tagged as another environment. Every CI role also gets a new guardrail: it can see log groups but can't read what's in them, the same rule as for state files and secrets (ADR 0008).
 
@@ -49,4 +49,4 @@ Other trade-offs, also to revisit with real users:
 - No enhanced monitoring. Performance Insights covers query-level debugging.
 - The AWS-managed KMS keys are used everywhere instead of customer-managed keys.
 - All environments share one account, so the managed-secret permission (`rds!*`) isn't limited per environment. The tag guardrails cover the EC2 and RDS resources themselves.
-- The $25 budget will be exceeded once TSL-18 adds a load balancer (about $16/mo or more). Raise `monthly_budget_usd` then.
+- With the API (ADR 0014), the account runs at about $27/mo, so the budget alert went from $25 to $35.
