@@ -101,7 +101,7 @@ data "aws_region" "current" {}
 # --- App security group ------------------------------------------------------
 
 resource "aws_security_group" "api" {
-  #checkov:skip=CKV2_AWS_5:Not attached yet on purpose. TSL-18 attaches it to the ECS service; the database trusts it today.
+  #checkov:skip=CKV2_AWS_5:The api-service module attaches it. It lives here so the database can trust it without depending on the API.
   name        = "${var.name}-api"
   description = "Steel Ledger API service (ECS tasks). Rules added in TSL-18."
   vpc_id      = aws_vpc.this.id

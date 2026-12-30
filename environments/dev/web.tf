@@ -9,6 +9,8 @@ module "web" {
   name         = "steel-ledger-dev"
   zone_id      = data.aws_route53_zone.web.zone_id
   domain_names = ["dev.steelledger.app"]
+
+  content_security_policy = "default-src 'self'; connect-src 'self' https://api.dev.steelledger.app; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 }
 
 # Moved resources
