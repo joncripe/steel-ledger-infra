@@ -6,9 +6,9 @@ output "public_subnet_ids" {
   value = module.network.public_subnet_ids
 }
 
-output "api_security_group_id" {
-  description = "Attach to the ECS service in TSL-18."
-  value       = module.network.api_security_group_id
+output "api_url" {
+  description = "Where the dev API is served."
+  value       = module.api.url
 }
 
 output "db_address" {

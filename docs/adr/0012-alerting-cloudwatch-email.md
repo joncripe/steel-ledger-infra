@@ -1,7 +1,7 @@
 # ADR 0012: Alerting with CloudWatch alarms and email
 
 ## Status
-Proposed. To be built with the API's compute (TSL-18).
+Proposed.
 
 ## Context
 Today the only signals are the AWS Budgets alert and the nightly Infra health check, which only proves CI can log in. Nothing alerts when the database or the API is unhealthy. This is a solo project with no on-call rotation, so alerts need to reach one inbox, not a pager.
@@ -14,8 +14,7 @@ Today the only signals are the AWS Budgets alert and the nightly Infra health ch
 |---|---|
 | RDS | CPU above 80% for 15 minutes |
 | RDS | Free storage below 2 GB |
-| Load balancer | Any 5xx responses from the API |
-| Load balancer | Any unhealthy targets |
+| API Gateway | Any 5xx responses from the API |
 | ECS service | Running tasks below the desired count |
 
 - Every environment gets the same alarms, so they're proven in dev before prod relies on them.

@@ -16,12 +16,12 @@ Either would cost several times more than the database itself (about $14/mo).
 ## Decision
 **Network** (`modules/network`):
 - One VPC, `10.0.0.0/16`, with a public and a private `/24` subnet in each of 2 AZs.
-- Public subnets route to an internet gateway. The API's Fargate tasks will run there with public IPs. Their security group is the only barrier: it will allow inbound traffic only from the load balancer (TSL-18).
+- Public subnets route to an internet gateway. The API's Fargate tasks run there with public IPs. Their security group is the only barrier: it allows inbound traffic only from API Gateway's VPC link (ADR 0014).
 - Private subnets have no internet route at all. Only the database lives there.
 - No NAT Gateway and no interface endpoints. CI's apply role isn't even allowed to create a NAT Gateway or Elastic IP.
 - A free S3 gateway endpoint on both route tables, so image layer pulls (ECR stores them in S3) stay on the AWS network.
 - The VPC's default security group is taken over with no rules (deny-all).
-- An empty `api` security group is created here, so the database can trust it today. TSL-18 attaches it to the ECS service and adds its rules.
+- An empty `api` security group is created here, so the database can trust it today. `modules/api-service` attaches it to the ECS service and adds its rules.
 
 **Database** (`modules/database`):
 - RDS Postgres 18 (major version pinned, minor versions auto-upgrade), gp3 storage, encrypted with the AWS-managed key.

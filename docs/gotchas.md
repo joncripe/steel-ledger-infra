@@ -22,6 +22,9 @@ Facts the Terraform code can't show. The code points here where one applies.
 
 ## modules/
 
+- **First API apply:** Terraform doesn't wait for the task, so it can succeed while the API is down. Check `/health` and `/hello-there` afterwards.
+- **Idle VPC link:** after 60 days without a request, API Gateway puts it to sleep. The next requests fail for a few minutes while it wakes.
+- **API security group description:** AWS can't edit one, so changing the text would replace the group.
 - **Availability zones:** the caller lists them. A lookup can change when AWS adds or retires a zone, which would move subnets. Subnets are keyed by zone name so their addresses stay stable.
 - **`rds.force_ssl`:** `apply_method` matches what AWS stores. Without it, every plan shows a change that does nothing.
 - **Major Postgres upgrades:** these need a new parameter group, built before the old one is deleted. Changing `engine_version` is the deliberate step. Without `allow_major_version_upgrade`, the apply stops halfway.
