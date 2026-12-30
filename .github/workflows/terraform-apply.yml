@@ -1,17 +1,6 @@
-# Applies Terraform.
-#
-#   push to main      - applies every root with apply: "auto" (dev).
-#   Run workflow      - applies one root on demand: any "auto" root (re-run
-#                       dev) or a "manual" one (promote stage/prod).
-#
-# Roots and their apply mode come from .github/terraform-roots.json.
-# Each job runs inside the root's GitHub Environment, which is the only way
-# to assume steel-ledger-<env>-apply (ADR 0008). stage and prod only allow
-# main, so nothing unmerged reaches them. dev is a sandbox: any branch (ADR 0009).
+# See docs/adr/0009-ci-apply-and-promotion.md
 name: Terraform apply
-# Title shown in the Actions list, e.g. "Terraform apply: prod (manual)".
-# On merge it names the apply: "auto" roots, so keep it in sync with
-# terraform-roots.json.
+# See .github/terraform-roots.json
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
       && format('Terraform apply: {0} (manual)', inputs.environment)
@@ -25,8 +14,7 @@ on:
       environment:
         description: Environment to apply (uses what's on main)
         type: choice
-        # Keep in sync with the apply: "auto"/"manual" roots in
-        # terraform-roots.json. The roots job below rejects anything else.
+        # See .github/terraform-roots.json
         options: [dev, stage, prod]
         required: true
 
@@ -52,7 +40,6 @@ jobs:
           NAME: ${{ inputs.environment }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
-            # Any root CI may apply ("auto" or "manual"); never apply: false.
             list=$(jq -c --arg n "$NAME" '[.roots[] | select((.apply == "auto" or .apply == "manual") and .name == $n)]' .github/terraform-roots.json)
             if [ "$list" = "[]" ]; then
               echo "::error::'$NAME' isn't an apply: \"auto\" or \"manual\" root in terraform-roots.json."
@@ -68,14 +55,11 @@ jobs:
     needs: roots
     if: needs.roots.outputs.apply != '[]'
     runs-on: ubuntu-latest
-    environment: ${{ matrix.root.env }} # unlocks the env's apply role
+    environment: ${{ matrix.root.env }}
     permissions:
       contents: read
       id-token: write
-    # One apply per environment at a time. Never cancel a running apply:
-    # stopping Terraform mid-write can leave state half-saved and the lock
-    # stuck (ADR 0004). A newer run waits; if several pile up, GitHub keeps
-    # only the newest waiting one, which is fine because it applies latest main.
+    # See docs/adr/0009-ci-apply-and-promotion.md
     concurrency:
       group: terraform-apply-${{ matrix.root.env }}
       cancel-in-progress: false
@@ -97,11 +81,7 @@ jobs:
       - name: terraform init
         run: terraform init -lockfile=readonly -input=false
 
-      # Plan again here, with the lock, against current state. Never reuse a
-      # PR's plan: main may have moved since.
-      #
-      # PUBLIC REPO: same rule as the PR workflow. Only the summary line,
-      # changed resource addresses and error headlines are printed.
+      # See docs/adr/0009-ci-apply-and-promotion.md
       - name: terraform plan
         id: plan
         run: |
@@ -132,9 +112,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$code" -ne 1 ]
 
-      # Only when the plan found changes (exit code 2).
-      # Prints resource progress without [id=...] values, the final
-      # "Apply complete!" line, and error headlines. No outputs.
       - name: terraform apply
         if: steps.plan.outputs.exitcode == '2'
         run: |

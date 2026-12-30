@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname } from "node:path";
 
-const label =
-  /^(?!TODO|FIXME|HACK|XXX|NOTE)[A-Z][\w'&/.-]*(?: [\w'&/.-]+){0,4}(?<!\.)$/;
 const rootsFile = ".github/terraform-roots.json";
 const setupFile = ".github/actions/terraform-setup/action.yml";
 const errors = [];
@@ -15,38 +13,6 @@ function report(file, line, message) {
       ? `::error file=${file},line=${line}::${message}`
       : `${file}:${line}: ${message}`,
   );
-}
-
-// Label or pointer test
-function isAllowed(text) {
-  if (/^checkov:skip=\w+:\S/.test(text)) return true;
-  const target = /^See (\S+)$/.exec(text)?.[1];
-  if (target) return target.startsWith("https://") || existsSync(target);
-  return label.test(text.replace(/^--- (.+?) -+$/, "$1"));
-}
-
-// Comment shape
-function checkComments(file, source) {
-  let previous = -2;
-  source.split("\n").forEach((line, index) => {
-    const code = line.replace(/"(?:\\.|[^"\\])*"/g, (text) =>
-      "_".repeat(text.length),
-    );
-    const start = code.search(/#|\/\/|\/\*/);
-    if (start === -1) return;
-    const text = line.slice(start).replace(/^(?:#|\/\/|\/\*)/, "").trim();
-    const isSkip = text.startsWith("checkov:skip=");
-    const isBlock = code.startsWith("/*", start);
-    const trailing = code.slice(0, start).trim() !== "";
-    const stacked = !isSkip && previous === index - 1;
-    if (!isSkip) previous = index;
-    if (!isBlock && !trailing && !stacked && isAllowed(text)) return;
-    report(
-      file,
-      index + 1,
-      "Comments only say where something is: one line of its own, either a label of up to five words (# Env subzones) or a pointer (# See <repo path or https URL>). Put how it works in names or descriptions, and why in an ADR.",
-    );
-  });
 }
 
 // Root folders and state keys
@@ -94,7 +60,6 @@ const files = execFileSync(
 
 for (const file of files) {
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-  checkComments(file, source);
   checkRoot(file, source, roots);
 }
 

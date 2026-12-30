@@ -1,6 +1,6 @@
 # Gotchas
 
-Facts the Terraform code can't show. The code points here where one applies.
+Facts the code can't show. The code points here where one applies.
 
 ## bootstrap/
 
@@ -30,3 +30,9 @@ Facts the Terraform code can't show. The code points here where one applies.
 - **`rds.force_ssl`:** `apply_method` matches what AWS stores. Without it, every plan shows a change that does nothing.
 - **Major Postgres upgrades:** these need a new parameter group, built before the old one is deleted. Changing `engine_version` is the deliberate step. Without `allow_major_version_upgrade`, the apply stops halfway.
 - **HSTS `preload`:** Checkov (CKV_AWS_259) expects it. It changes nothing for visitors, because all of `.app` is already preloaded.
+
+## .github/
+
+- **Schedules and Run workflow:** GitHub ignores both until the file is on `main`, so Infra health also runs on PRs that change it.
+- **Claude review has no `id-token: write`:** a PR job that has it can ask for AWS credentials.
+- **Dependabot:** `/` only covers `.github/workflows`, so the shared action is listed too.

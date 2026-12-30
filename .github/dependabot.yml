@@ -1,8 +1,7 @@
-# Opens one PR a month to update the pinned GitHub Actions.
 version: 2
 updates:
   - package-ecosystem: github-actions
-    # "/" only covers .github/workflows, so the shared action is listed too.
+    # See docs/gotchas.md
     directories:
       - /
       - /.github/actions/terraform-setup
