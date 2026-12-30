@@ -1,50 +1,11 @@
 # See docs/adr/0011-dns-and-static-web-hosting.md
 
-locals {
-  web_github_sub_repo = "joncripe@17099383/steel-ledger-web@1318911246"
-}
-
-data "aws_iam_policy_document" "web_deploy_trust" {
-  for_each = toset(local.environments)
-
-  statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-
-    principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.web_github_sub_repo}:environment:${each.key}"]
-    }
-
-    dynamic "condition" {
-      for_each = each.key == "dev" ? [] : [1]
-
-      content {
-        test     = "StringEquals"
-        variable = "token.actions.githubusercontent.com:ref"
-        values   = ["refs/heads/main"]
-      }
-    }
-  }
-}
-
 resource "aws_iam_role" "web_deploy" {
   for_each = toset(local.environments)
 
   name               = "steel-ledger-${each.key}-web-deploy"
   description        = "GitHub Actions (joncripe/steel-ledger-web) via OIDC: publish the ${each.key} web site."
-  assume_role_policy = data.aws_iam_policy_document.web_deploy_trust[each.key].json
+  assume_role_policy = data.aws_iam_policy_document.deploy_trust["web-${each.key}"].json
 
   tags = {
     Project     = "steel-ledger"

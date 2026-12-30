@@ -13,7 +13,7 @@ Ticket work is one commit with the key and a brief title: `TSL-123 Brief title`.
 - Read the plan comment for every root before merging. dev applies on merge.
 - New infra decision? Add an ADR to [`docs/adr`](../docs/adr), don't only describe it in a PR.
 - New root folder? Add it to `.github/terraform-roots.json`. Its state key must sit under `<env>/` (ADR 0008).
-- New resource type in an environment? Add its write permissions to `bootstrap/ci-policies.tf` first, and apply bootstrap by hand.
+- New resource type in an environment? Add its write permissions to `bootstrap/` first, and apply it by hand. A feature with many gets its own `<name>-permissions.tf`; the rest go in `ci-policies.tf`.
 - Public repo: never print full plans, state or tfvars in CI output, only summaries.
 
 ## Releasing shared workflows

@@ -149,6 +149,8 @@ locals {
     local.web_cdn_write_actions,
     ["acm:RequestCertificate"],
     local.cert_write_actions,
+    local.gateway_write_actions,
+    local.discovery_write_actions,
   )
 }
 
@@ -201,8 +203,6 @@ data "aws_iam_policy_document" "ci_guardrails" {
     sid    = "NoZoneChanges"
     effect = "Deny"
     actions = [
-      "route53:CreateHostedZone",
-      "route53:DeleteHostedZone",
       "route53:UpdateHostedZoneComment",
       "route53:ChangeTagsForResource",
       "route53:AssociateVPCWithHostedZone",
@@ -221,6 +221,24 @@ data "aws_iam_policy_document" "ci_guardrails" {
       "route53:DeleteReusableDelegationSet",
     ]
     resources = ["*"]
+  }
+
+  # See docs/adr/0014-api-hosting.md
+  statement {
+    sid       = "NoZoneCreateOrDelete"
+    effect    = "Deny"
+    actions   = ["route53:CreateHostedZone", "route53:DeleteHostedZone"]
+    resources = ["*"]
+
+    dynamic "condition" {
+      for_each = contains(keys(local.infra_apply_roles), each.key) ? [1] : []
+
+      content {
+        test     = "Bool"
+        variable = "aws:ViaAWSService"
+        values   = ["false"]
+      }
+    }
   }
 
   # Zone wiring records

@@ -13,7 +13,7 @@ variable "state_bucket_name" {
 variable "monthly_budget_usd" {
   description = "Monthly AWS spend (whole account) that triggers the budget emails."
   type        = number
-  default     = 25
+  default     = 35
 }
 
 variable "budget_alert_email_parameter" {

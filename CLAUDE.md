@@ -21,7 +21,7 @@ The app repos, only through the [contracts](./docs/scope.md#contracts).
 - `terraform plan` before every `apply`, no exceptions, even solo
 - Checks, branches, commits and ADRs: [CONTRIBUTING.md](./.github/CONTRIBUTING.md)
 - Docs here cover this repo only. For another repo, link to the [contract](./docs/scope.md#contracts) instead of describing its stack
-- New resource type in an env? Add its write permissions to `bootstrap/ci-policies.tf` first (hand-applied)
+- New resource type in an env? Add its write permissions to `bootstrap/` first (hand-applied)
 - CI can only create networks and databases in the envs listed in `infra_envs` (`bootstrap/ci-policies.tf`), currently just `dev`
 - Public repo: CI never prints full plans, state or tfvars, only summaries
 - Site files aren't in Terraform: `steel-ledger-web`'s CI uploads them (ADR 0011)
