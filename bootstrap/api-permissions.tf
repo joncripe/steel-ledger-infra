@@ -138,6 +138,17 @@ data "aws_iam_policy_document" "ci_api_write" {
     ]
   }
 
+  # See docs/gotchas.md
+  statement {
+    sid     = "GatewayTags"
+    actions = ["apigateway:TagResource"]
+    resources = [
+      "arn:aws:apigateway:${var.aws_region}::/apis/*",
+      "arn:aws:apigateway:${var.aws_region}::/vpclinks",
+      "arn:aws:apigateway:${var.aws_region}::/vpclinks/*",
+    ]
+  }
+
   statement {
     sid       = "GatewayUntag"
     actions   = ["apigateway:DELETE"]
