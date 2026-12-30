@@ -1,6 +1,6 @@
 # See docs/adr/0009-ci-apply-and-promotion.md
 name: Terraform apply
-# See docs/gotchas.md
+# See .github/terraform-roots.json
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
       && format('Terraform apply: {0} (manual)', inputs.environment)
@@ -81,7 +81,7 @@ jobs:
       - name: terraform init
         run: terraform init -lockfile=readonly -input=false
 
-      # See docs/gotchas.md
+      # See docs/adr/0009-ci-apply-and-promotion.md
       - name: terraform plan
         id: plan
         run: |
