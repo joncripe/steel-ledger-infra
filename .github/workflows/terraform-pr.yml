@@ -1,11 +1,4 @@
-# Runs on every PR into main.
-#
-#   checks - fmt, conventions, validate, tflint, checkov. Code only; no AWS access.
-#   plan   - terraform plan per root (plan: true in terraform-roots.json),
-#            posted as one PR comment per root, updated on each push.
-#
-# Which folders get checked comes from .github/terraform-roots.json.
-# Terraform version + AWS login live in .github/actions/terraform-setup.
+# See docs/adr/0008-ci-plan-apply-role-split.md
 name: Terraform PR
 
 on:
@@ -15,13 +8,12 @@ on:
 permissions:
   contents: read
 
-# A new push to the same PR cancels the older, now-stale run.
 concurrency:
   group: terraform-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
-  TF_IN_AUTOMATION: "true" # trims "next, run terraform apply" hints from output
+  TF_IN_AUTOMATION: "true"
 
 jobs:
   roots:
@@ -46,7 +38,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/terraform-setup
 
-      # Whole repo in one go, modules included. -diff shows what to fix.
       - name: terraform fmt -check
         run: terraform fmt -check -recursive -diff
 
@@ -56,15 +47,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Comments, root folders and state keys
+      - name: Root folders and state keys
         run: node scripts/lint.mjs
+
+  comments:
+    permissions:
+      contents: read
+    uses: mostlybirds/pebble/.github/workflows/comments.yml@cf5badd06c45933251fac19a96a90aac2638435b
 
   validate:
     name: validate (${{ matrix.root.name }})
     needs: roots
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false # one broken root shouldn't hide results for the others
+      fail-fast: false
       matrix:
         root: ${{ fromJSON(needs.roots.outputs.all) }}
     defaults:
@@ -74,10 +70,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/terraform-setup
 
-      # -backend=false: download providers only, never touch the S3 state.
-      #   No AWS credentials and no tfvars needed, so this is safe for dev too.
-      # -lockfile=readonly: fail if .terraform.lock.hcl is out of date
-      #   instead of quietly rewriting it.
       - name: terraform init
         run: terraform init -backend=false -lockfile=readonly -input=false
 
@@ -102,9 +94,9 @@ jobs:
       - name: tflint --init
         run: tflint --init
         env:
-          GITHUB_TOKEN: ${{ github.token }} # avoids GitHub API rate limits when downloading plugins
+          GITHUB_TOKEN: ${{ github.token }}
 
-      # Absolute --config: see the note at the top of .tflint.hcl.
+      # See .tflint.hcl
       - name: tflint
         run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
 
@@ -114,26 +106,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Fails the build on any finding. Accepted findings get an inline
-      #   #checkov:skip=<CHECK_ID>:<reason>
-      # on the resource, so every exception is visible and explained.
       - name: checkov
         uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
         with:
           directory: .
           framework: terraform
-          quiet: true # only print failures
+          quiet: true
           download_external_modules: false
 
   plan:
     name: plan (${{ matrix.root.name }})
-    needs: [roots, validate] # don't spend AWS calls on code that doesn't validate
+    needs: [roots, validate]
     if: needs.roots.outputs.plan != '[]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # OIDC login to the root's plan role
-      pull-requests: write # post the plan comment
+      id-token: write
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -144,7 +133,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Look-only role: can read AWS settings and this root's state, nothing else.
       - uses: ./.github/actions/terraform-setup
         with:
           role: steel-ledger-${{ matrix.root.env }}-plan
@@ -153,15 +141,7 @@ jobs:
       - name: terraform init
         run: terraform init -lockfile=readonly -input=false
 
-      # -lock=false: the plan role can't write the .tflock, and a read-only
-      #   plan doesn't need the lock anyway.
-      # -detailed-exitcode: 0 = no changes, 2 = changes, 1 = error.
-      #   Only 1 fails the job.
-      #
-      # PUBLIC REPO: logs and comments are world-readable, so the full plan
-      # (attribute values) is never printed. Only the summary line, the
-      # changed resource addresses, and error headlines leave the runner.
-      # For the full diff, run `terraform plan` locally.
+      # See docs/gotchas.md
       - name: terraform plan
         id: plan
         run: |
@@ -174,7 +154,6 @@ jobs:
           grep -E '^(Plan: |No changes\.)' plan.txt > summary.txt || true
           grep -E '^(│ )?Error: ' plan.txt | sed 's/^│ //' >> summary.txt || true
 
-          # One line per changed resource, e.g. "+ aws_iam_role.ci[\"dev-plan\"]".
           : > resources.txt
           if [ "$code" -eq 2 ]; then
             terraform show -json tfplan | jq -r '
@@ -189,8 +168,6 @@ jobs:
           cat summary.txt resources.txt
           [ "$code" -ne 1 ]
 
-      # One comment per root, found by a hidden marker and edited in place,
-      # so a PR with 10 pushes still has one plan comment per root.
       - name: Post plan to PR
         if: always() && steps.plan.outputs.exitcode != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

@@ -1,25 +1,17 @@
-# Scheduled health checks for the infrastructure in this repo.
-# Each check is its own job, so a failure shows exactly what broke.
-#
-# Current checks:
-#   oidc  - GitHub Actions can assume the dev plan role via OIDC (ADR 0005, 0008)
-#
-# Planned: drift detection (terraform plan -detailed-exitcode) per root module.
 name: Infra health
 
 on:
   schedule:
-    - cron: "0 9 * * *" # 09:00 UTC daily (3-4am US Central). Runs from main only.
+    - cron: "0 9 * * *"
   workflow_dispatch:
-  # schedule and workflow_dispatch only take effect once this file is on the
-  # default branch, so also run on any PR that changes it.
+  # See docs/gotchas.md
   pull_request:
     paths:
       - .github/workflows/infra-health.yml
       - .github/actions/terraform-setup/**
 
 permissions:
-  id-token: write # lets jobs request a GitHub OIDC token
+  id-token: write
   contents: read
 
 jobs:
@@ -27,11 +19,8 @@ jobs:
     name: OIDC auth (dev)
     runs-on: ubuntu-latest
     steps:
-      # Needed to use the local setup action.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Same OIDC login the PR plan job uses, so this nightly run catches a
-      # broken OIDC provider, dev-plan role or AWS_ACCOUNT_ID repo variable.
       - uses: ./.github/actions/terraform-setup
         with:
           role: steel-ledger-dev-plan
