@@ -7,7 +7,7 @@ Terraform for all AWS infra behind **The Steel Ledger**: DNS for `steelledger.ap
 - Overview: [README](./README.md)
 - Project scope, plan, repo map and contracts: [`docs/scope.md`](./docs/scope.md)
 - Infra decisions: [`/docs/adr`](./docs/adr)
-- Checks, comments and folder rules: [`docs/deterministic-checks.md`](./docs/deterministic-checks.md)
+- Checks, comments and folder rules: [`docs/deterministic-guardrails.md`](./docs/deterministic-guardrails.md)
 - Facts the code can't show: [`docs/gotchas.md`](./docs/gotchas.md)
 - Jira: project `TSL`. Infra tickets sit under epic `TSL-39` (Platform & CI/CD).
 

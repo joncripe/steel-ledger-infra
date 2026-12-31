@@ -47,7 +47,7 @@ The repos depend on each other only through these. Each repo's docs cover its ow
 
 ## Where decisions live
 
-- Every repo: [deterministic checks](deterministic-checks.md)
+- Every repo: [deterministic guardrails](deterministic-guardrails.md)
 - Infrastructure: [docs/adr](adr/) in this repo
 - API: `docs/adr` in [steel-ledger-api](https://github.com/joncripe/steel-ledger-api/tree/main/docs/adr)
 - Web: `docs/adr` in [steel-ledger-web](https://github.com/joncripe/steel-ledger-web/tree/main/docs/adr)

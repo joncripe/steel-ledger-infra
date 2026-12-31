@@ -1,4 +1,4 @@
-# Deterministic checks
+# Deterministic guardrails
 
 These repos are built with a coding agent. An agent can miss or misread a written rule, but a failing check gives the same answer every time.
 
