@@ -64,7 +64,7 @@ Built so far: web hosting in every env, plus the VPC, database and API hosting i
 
 PR → checks + plan comment → merge to main → dev applies → click to promote stage / prod
 
-PR checks: `fmt` · `conventions` · `comments` · `validate` · `tflint` · `Checkov` · `plan`
+PR checks: `fmt` · `conventions` · `pebble` · `validate` · `tflint` · `Checkov` · `plan`
 
 ## Poke around
 

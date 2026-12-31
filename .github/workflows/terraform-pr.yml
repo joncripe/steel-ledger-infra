@@ -50,11 +50,6 @@ jobs:
       - name: Root folders and state keys
         run: node scripts/lint.mjs
 
-  comments:
-    permissions:
-      contents: read
-    uses: mostlybirds/pebble/.github/workflows/comments.yml@cf5badd06c45933251fac19a96a90aac2638435b
-
   validate:
     name: validate (${{ matrix.root.name }})
     needs: roots

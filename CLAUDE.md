@@ -29,7 +29,7 @@ The app repos, only through the [contracts](./docs/scope.md#contracts).
 - Apply roles' write permissions are managed policies, because inline ones hit IAM's 10,240-byte per-role cap
 
 ## CI (ADR 0008, 0009)
-- PR: fmt, validate, tflint, conventions (`node scripts/lint.mjs`), comments ([command](./.github/CONTRIBUTING.md#pull-requests)), checkov (inline `#checkov:skip` with a reason), plus a summary-only plan comment per root
+- PR: fmt, validate, tflint, conventions (`node scripts/lint.mjs`), Pebble's Git and comment rules ([command](./.github/CONTRIBUTING.md#pull-requests)), checkov (inline `#checkov:skip` with a reason), plus a summary-only plan comment per root
 - Merge to main: auto-applies `dev`. `stage`/`prod`: Actions → Terraform apply → Run workflow
 - A merged change to a shared workflow (`workflow_call`) reaches the app repos only after a release: Actions → Release → Run workflow (ADR 0013)
 - Roles: `steel-ledger-<env>-plan` (PRs, main) and `-apply` (only inside that GitHub Environment; stage and prod also require `main`). Bootstrap has plan only
