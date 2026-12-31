@@ -1,0 +1,19 @@
+name: Pebble
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  group: pebble-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pebble:
+    # Never rename
+    name: pebble
+    permissions:
+      contents: read
+    uses: mostlybirds/pebble/.github/workflows/check.yml@d7642baa3a7bf4d3fb253dbff7d24a8943812b0e

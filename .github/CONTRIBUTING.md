@@ -7,10 +7,11 @@ One branch per Jira ticket, named after the key (e.g. `TSL-43`). Small changes w
 Ticket work is one commit with the key and a brief title: `TSL-123 Brief title`. Anything else gets a past-tense title and one commit per logical change. No body on either.
 
 ## Pull requests
-- Before pushing, run `terraform fmt -recursive`, `node scripts/lint.mjs` and the comment check: `npx "github:mostlybirds/pebble#cf5badd06c45933251fac19a96a90aac2638435b" comments` (needs Node.js 24 or newer). CI runs these and the rest. Keep that commit the same as the one in `terraform-pr.yml`.
+- Before pushing, run `terraform fmt -recursive`, `node scripts/lint.mjs` and Pebble's check: `npx "github:mostlybirds/pebble#d7642baa3a7bf4d3fb253dbff7d24a8943812b0e" rules` (needs Node.js 24 or newer). CI runs these and the rest. Keep that commit the same as the one in `pebble.yml`.
 - Fill out the PR template.
+- Start the description with "In this PR I:" and a short list. `pebble / check` looks at that, the branch name, the commit titles and the comments in Terraform, Python and YAML files.
 - Claude reviews a PR once, when it opens or leaves draft. Close and reopen it to get another review.
-- `main` is protected. fmt, conventions, comments, validate, tflint, Checkov and plan must pass before merge.
+- `main` is protected. fmt, conventions, `pebble / check`, validate, tflint, Checkov and plan must pass before merge.
 - Read the plan comment for every root before merging. dev applies on merge.
 - New infra decision? Add an ADR to [`docs/adr`](../docs/adr), don't only describe it in a PR.
 - New root folder? Add it to `.github/terraform-roots.json`. Its state key must sit under `<env>/` (ADR 0008).

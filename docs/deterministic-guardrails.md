@@ -22,7 +22,7 @@ Comments go stale, nothing tests them, and agents treat them as fact. In code, t
 
 How code works belongs in names, types and tests. Why it works that way belongs in an ADR. Checkov skips keep their reasons.
 
-In this repo, [Pebble's comment check](https://github.com/mostlybirds/pebble/blob/main/docs/comments.md) covers Terraform and YAML. App repos that don't use it yet have a linter for their code and a Claude Code hook for workflow files.
+Here, [Pebble's comment check](https://github.com/mostlybirds/pebble/blob/main/docs/comments.md) covers Terraform, Python and YAML.
 
 These check a comment's shape, not its meaning, so a short "how" comment can still get through.
 
